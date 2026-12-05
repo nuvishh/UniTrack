@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers/navigation_provider.dart';
+import '../providers/update_provider.dart';
+import '../widgets/update_dialog.dart';
 import 'add_vehicle_screen.dart';
 import 'fleet_list_screen.dart';
 import 'map_screen.dart';
@@ -35,6 +39,21 @@ class HomeScreen extends ConsumerWidget {
     final tab = ref.watch(homeNavProvider.select((s) => s.tab));
     final tabs = _tabs(ref);
     final l10n = AppLocalizations.of(context);
+    // Automatic update check (Android only, at most once a day —
+    // see update_provider.dart): when a newer GitHub release is
+    // found, offer it once. Up-to-date and failed checks stay silent.
+    ref.listen(updateCheckProvider, (previous, next) {
+      final update = switch (next) {
+        AsyncData(:final value) => value,
+        _ => null,
+      };
+      if (update == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          unawaited(showUpdateAvailableDialog(context, update));
+        }
+      });
+    });
     return Scaffold(
       body: IndexedStack(index: tab, children: tabs),
       bottomNavigationBar: NavigationBar(

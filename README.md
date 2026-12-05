@@ -25,6 +25,9 @@ No account, no sign-up — install it and add your vehicles.
 - **Vehicle detail** — live location, speed, ignition, today's route,
   and trip playback with play / pause, scrub and 1x–4x speed.
 - **Share live location** — send a Google Maps link for any live vehicle.
+- **Easy Fleet Import** — for providers that list the whole fleet (Aargee, Transight, AVLView, SimplyTrack, LiveTrace, HashTrace), import every vehicle from an account in one go: just the account key, tick the vehicles, done.
+- **In-app updates (Android)** — UniTrack checks GitHub releases and offers to download and install new versions.
+- **Edit vehicle** — change a saved vehicle's reg no, display name and category (bus / car / truck / bike / other) from its detail screen or Settings.
 - **Alerts** — ignition on / off, overspeed above 80 km/h, and offline
   notifications (toggle each one in Settings).
 - **Your language, your theme** — English and Malayalam, 5 colour themes,

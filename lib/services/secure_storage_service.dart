@@ -53,6 +53,23 @@ class SecureStorageService {
     await _secure.write(key: _secretKey(vehicle.id), value: secret);
   }
 
+  /// Updates a vehicle's non-secret fields (reg no, display name,
+  /// category) from the edit sheet. The id stays the same, so the
+  /// stored secret is untouched — unlike [saveVehicle], no secret is
+  /// needed (and none is re-written). Does nothing when no vehicle
+  /// with this id is stored.
+  Future<void> updateVehicle(SavedVehicle vehicle) async {
+    final vehicles = await loadVehicles();
+    final index = vehicles.indexWhere((v) => v.id == vehicle.id);
+    if (index == -1) return;
+    vehicles[index] = vehicle;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _vehiclesKey,
+      jsonEncode(vehicles.map((v) => v.toJson()).toList()),
+    );
+  }
+
   /// Removes a vehicle and deletes its secret.
   Future<void> deleteVehicle(String vehicleId) async {
     final vehicles = await loadVehicles();

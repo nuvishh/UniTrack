@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -137,10 +137,34 @@ void main() {
   setUp(() {
     oldOverrides = HttpOverrides.current;
     HttpOverrides.global = _FakeHttpOverrides();
+    // package_info_plus (About card + update check) has no platform
+    // implementation on the host: answer getAll with the current
+    // version so the version label renders.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('dev.fluttercommunity.plus/package_info'),
+      (call) async {
+        if (call.method == 'getAll') {
+          return <String, dynamic>{
+            'appName': 'UniTrack',
+            'packageName': 'com.nuvish.unitrack',
+            'version': '1.6.0',
+            'buildNumber': '20',
+            'buildSignature': '',
+          };
+        }
+        return null;
+      },
+    );
   });
 
   tearDown(() {
     HttpOverrides.global = oldOverrides;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('dev.fluttercommunity.plus/package_info'),
+      null,
+    );
   });
 
   group('HomeScreen smoke test — no overflow', () {

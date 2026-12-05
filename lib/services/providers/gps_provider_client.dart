@@ -40,6 +40,15 @@ abstract class GpsProviderClient {
   Duration get minimumPollInterval =>
       provider?.minPollInterval ?? const Duration(seconds: 60);
 
+  /// True when this provider can list the whole fleet from the account
+  /// credentials alone (empty device id) — Aargee, Transight, AVLView,
+  /// SimplyTrack, LiveTrace, HashTrace and remote (registry) clients.
+  /// MercyDataTrack (2G/4G) and PauldeaTrack only answer per-vehicle
+  /// requests, so they override this to false and stay one-by-one.
+  /// This only gates the Easy Fleet Import UI — it never changes what
+  /// [fetchLiveVehicles] returns.
+  bool get supportsFleetImport => true;
+
   /// Fetches the latest live snapshot for the account in [credentials].
   /// Returns every vehicle visible to that account (a fleet call where
   /// the provider supports one); the tracker de-duplicates by

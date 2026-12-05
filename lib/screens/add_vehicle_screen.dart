@@ -8,18 +8,30 @@ import '../l10n/app_localizations.dart';
 import '../models/provider_credentials.dart';
 import '../models/provider_descriptor.dart';
 import '../models/saved_vehicle.dart';
+import '../models/vehicle.dart';
 import '../models/vehicle_category.dart';
 import '../providers/registry_provider.dart';
 import '../providers/storage_provider.dart';
+import '../services/fleet_import.dart';
 import '../services/providers/gps_provider_client.dart';
 import '../services/providers/provider_client_factory.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_widgets.dart';
+import '../widgets/vehicle_status_chip.dart';
 
 /// Adds a vehicle in three clear steps: 1) pick a provider, 2) enter
 /// that provider's credentials, 3) test the connection, then save.
 /// The secret is stored only in secure storage. Save unlocks only
 /// after a successful test — that rule is unchanged.
+///
+/// Easy Fleet Import: for providers whose client lists the whole
+/// fleet from the account credentials alone (see
+/// [supportsFleetImportFor]), step 1 offers an import mode — no
+/// device ID, only the account secret. The test then lists the fleet
+/// as a checklist (already-saved vehicles shown disabled), and
+/// "Import selected" saves each chosen vehicle with the same secret,
+/// category Other. MercyDataTrack (2G/4G) and PauldeaTrack have no
+/// fleet endpoint, so they stay one-by-one and never show the option.
 ///
 /// The wizard step, the test state and the form are local, ephemeral
 /// screen state — plain setState. Only the save goes through a
@@ -67,6 +79,20 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
   /// — the user picks it in the credentials step.
   VehicleCategory _category = VehicleCategory.other;
 
+  /// Fleet-import mode (see the class doc). Only offered when the
+  /// selected provider supports it ([_supportsFleetImport]).
+  bool _importMode = false;
+
+  /// Fleet returned by the test in import mode. [_alreadyAddedIds]
+  /// holds the ids already saved under this provider — shown
+  /// unchecked and disabled; [_selectedVehicleIds] starts with every
+  /// other vehicle selected.
+  List<Vehicle> _fleetVehicles = const [];
+  Set<String> _selectedVehicleIds = {};
+  Set<String> _alreadyAddedIds = {};
+
+  bool _importing = false;
+
   @override
   void dispose() {
     _deviceIdController.dispose();
@@ -95,23 +121,51 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
         : _displayNameController.text.trim(),
   );
 
+  /// True when the selected provider can list its whole fleet from
+  /// the account credentials alone — the import option is offered
+  /// only then.
+  bool get _supportsFleetImport => supportsFleetImportFor(
+    _providerKey,
+    ref.read(registryProvider).registry,
+  );
+
   void _resetTest() {
     setState(() {
       _testedOk = false;
       _testState = _TestState.idle;
       _testMessage = null;
       _testCount = 0;
+      _fleetVehicles = const [];
+      _selectedVehicleIds = {};
+      _alreadyAddedIds = {};
     });
   }
 
   void _selectProvider(String key) {
     setState(() {
       _providerKey = key;
+      // A provider without a fleet endpoint cannot stay in import
+      // mode — fall back to adding one vehicle.
+      if (_importMode && !_supportsFleetImport) _importMode = false;
       _testedOk = false;
       _testState = _TestState.idle;
       _testMessage = null;
       _testCount = 0;
+      _fleetVehicles = const [];
+      _selectedVehicleIds = {};
+      _alreadyAddedIds = {};
     });
+  }
+
+  /// Switches between adding one vehicle and importing the fleet.
+  /// Entering import mode clears the device id — the fleet call needs
+  /// an empty one, and a leftover id from single mode would narrow
+  /// the test to that one vehicle.
+  void _setImportMode(bool value) {
+    if (value == _importMode) return;
+    if (value) _deviceIdController.clear();
+    _resetTest();
+    setState(() => _importMode = value);
   }
 
   void _goToStep(int step) => setState(() => _step = step);
@@ -134,12 +188,48 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
         _providerKey,
         ref.read(registryProvider).registry,
       );
-      final vehicles = await client.fetchLiveVehicles(_credentials);
+      // Import mode fetches the fleet: an empty device id is what
+      // makes the fleet-capable clients return every vehicle.
+      final credentials = _importMode
+          ? ProviderCredentials(
+              deviceId: '',
+              secret: _secretController.text.trim(),
+            )
+          : _credentials;
+      final vehicles = await client.fetchLiveVehicles(credentials);
       if (!mounted) return;
       if (vehicles.isEmpty) {
         setState(() {
           _testState = _TestState.error;
-          _testMessage = l10n.noVehiclesError;
+          _testMessage = _importMode
+              ? l10n.noVehiclesToImport
+              : l10n.noVehiclesError;
+        });
+        return;
+      }
+      if (_importMode) {
+        // Mark the vehicles already saved under this provider
+        // (unchecked, disabled) and select the rest by default.
+        final saved = await ref
+            .read(secureStorageServiceProvider)
+            .loadVehicles();
+        if (!mounted) return;
+        final alreadyAdded = <String>{};
+        final selected = <String>{};
+        for (final vehicle in vehicles) {
+          if (isVehicleAlreadySaved(vehicle, saved, _providerKey)) {
+            alreadyAdded.add(vehicle.id);
+          } else {
+            selected.add(vehicle.id);
+          }
+        }
+        setState(() {
+          _testState = _TestState.success;
+          _testCount = vehicles.length;
+          _testedOk = true;
+          _fleetVehicles = vehicles;
+          _alreadyAddedIds = alreadyAdded;
+          _selectedVehicleIds = selected;
         });
         return;
       }
@@ -227,6 +317,64 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
     }
   }
 
+  /// Saves every selected fleet vehicle with the same account
+  /// secret, then shows the summary ("5 imported, 2 already added")
+  /// and returns to the Fleet tab. The summary dialog is shown first
+  /// so the user sees the result before navigating away.
+  Future<void> _importSelected() async {
+    if (!_testedOk || _selectedVehicleIds.isEmpty || _importing) return;
+    setState(() => _importing = true);
+    var imported = 0;
+    try {
+      final secret = _secretController.text.trim();
+      final service = ref.read(secureStorageServiceProvider);
+      final base = DateTime.now().millisecondsSinceEpoch;
+      var index = 0;
+      for (final vehicle in _fleetVehicles) {
+        if (!_selectedVehicleIds.contains(vehicle.id)) continue;
+        await service.saveVehicle(
+          savedVehicleForImport(
+            providerKey: _providerKey,
+            vehicle: vehicle,
+            uniqueId: 'import_${base}_$index',
+          ),
+          secret,
+        );
+        index++;
+        imported++;
+      }
+    } finally {
+      if (mounted) setState(() => _importing = false);
+    }
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    final done = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.importDoneTitle),
+        content: Text(
+          l10n.importSummary(imported, _alreadyAddedIds.length),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.done),
+          ),
+        ],
+      ),
+    );
+    if (done != true || !mounted) return;
+    final onSaved = widget.onSaved;
+    if (onSaved != null) {
+      // Embedded as a tab: reset the wizard for the next vehicle
+      // and hand navigation back to the caller (Fleet tab).
+      _resetWizard();
+      onSaved();
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
   /// Clears the wizard back to a fresh step 1.
   void _resetWizard() {
     _deviceIdController.clear();
@@ -237,6 +385,7 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
     setState(() {
       _step = 0;
       _category = VehicleCategory.other;
+      _importMode = false;
     });
   }
 
@@ -399,15 +548,41 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: _testedOk && !_saving ? _save : null,
-                  icon: const Icon(Icons.save_outlined),
-                  label: Text(_saving ? l10n.saving : l10n.saveVehicle),
+                  onPressed: _importMode
+                      ? (_testedOk &&
+                                _selectedVehicleIds.isNotEmpty &&
+                                !_importing
+                            ? _importSelected
+                            : null)
+                      : (_testedOk && !_saving ? _save : null),
+                  icon: Icon(
+                    _importMode
+                        ? Icons.file_download_outlined
+                        : Icons.save_outlined,
+                  ),
+                  label: Text(
+                    _importMode
+                        ? (_importing
+                              ? l10n.importing
+                              : (_testedOk &&
+                                        _selectedVehicleIds.isNotEmpty
+                                    ? l10n.importSelectedCount(
+                                        _selectedVehicleIds.length,
+                                      )
+                                    : l10n.importSelected))
+                        : (_saving ? l10n.saving : l10n.saveVehicle),
+                  ),
                 ),
               ),
               if (!_testedOk)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
-                  child: Text(l10n.testFirstNote, textAlign: TextAlign.center),
+                  child: Text(
+                    _importMode
+                        ? l10n.importTestFirstNote
+                        : l10n.testFirstNote,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
             ],
           ),
@@ -541,6 +716,36 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
             ),
           );
         }),
+        // Fleet import is offered only when the selected provider can
+        // list its whole fleet from the account credentials alone.
+        if (_supportsFleetImport) ...[
+          const SizedBox(height: 8),
+          Text(l10n.addModeLabel, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                label: Text(l10n.addModeSingle),
+                selected: !_importMode,
+                onSelected: (_) => _setImportMode(false),
+              ),
+              ChoiceChip(
+                label: Text(l10n.addModeImport),
+                selected: _importMode,
+                onSelected: (_) => _setImportMode(true),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.addModeHint,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -558,7 +763,7 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
         ),
         const SizedBox(height: 6),
         Text(
-          l10n.step2Subtitle,
+          _importMode ? l10n.importStep2Subtitle : l10n.step2Subtitle,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -590,20 +795,24 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
         else
           Text(descriptor.rateLimitNote, style: theme.textTheme.bodySmall),
         const SizedBox(height: 16),
-        TextFormField(
-          controller: _deviceIdController,
-          decoration: InputDecoration(
-            labelText: descriptor.deviceIdLabel,
-            hintText: descriptor.deviceIdHint,
-            helperText: l10n.deviceIdHelper,
+        // Import mode needs no device id — the fleet call uses an
+        // empty one. The secret is the only field.
+        if (!_importMode) ...[
+          TextFormField(
+            controller: _deviceIdController,
+            decoration: InputDecoration(
+              labelText: descriptor.deviceIdLabel,
+              hintText: descriptor.deviceIdHint,
+              helperText: l10n.deviceIdHelper,
+            ),
+            validator: (value) =>
+                value == null || value.trim().isEmpty ? l10n.required : null,
+            onChanged: (_) {
+              if (_testedOk) _resetTest();
+            },
           ),
-          validator: (value) =>
-              value == null || value.trim().isEmpty ? l10n.required : null,
-          onChanged: (_) {
-            if (_testedOk) _resetTest();
-          },
-        ),
-        const SizedBox(height: 16),
+          const SizedBox(height: 16),
+        ],
         TextFormField(
           controller: _secretController,
           obscureText: !_secretVisible,
@@ -627,52 +836,57 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
             if (_testedOk) _resetTest();
           },
         ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _regNoController,
-          textCapitalization: TextCapitalization.characters,
-          decoration: InputDecoration(
-            labelText: l10n.regNoLabel,
-            hintText: l10n.regNoHint,
+        // Reg no, display name and vehicle type are per-vehicle —
+        // import saves every vehicle as Other with the provider's
+        // own name/plate, so they are not asked here.
+        if (!_importMode) ...[
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _regNoController,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(
+              labelText: l10n.regNoLabel,
+              hintText: l10n.regNoHint,
+            ),
           ),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _displayNameController,
-          decoration: InputDecoration(
-            labelText: l10n.displayNameOptionalLabel,
-            hintText: l10n.displayNameOptionalHint,
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _displayNameController,
+            decoration: InputDecoration(
+              labelText: l10n.displayNameOptionalLabel,
+              hintText: l10n.displayNameOptionalHint,
+            ),
           ),
-        ),
-        const SizedBox(height: 24),
-        Text(l10n.vehicleType, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(
-          l10n.vehicleTypeHint,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+          const SizedBox(height: 24),
+          Text(l10n.vehicleType, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(
+            l10n.vehicleTypeHint,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: VehicleCategory.values.map((category) {
-            final selected = category == _category;
-            return ChoiceChip(
-              label: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(category.icon, size: 18),
-                  const SizedBox(width: 6),
-                  Text(l10n.categoryLabel(category)),
-                ],
-              ),
-              selected: selected,
-              onSelected: (_) => setState(() => _category = category),
-            );
-          }).toList(),
-        ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: VehicleCategory.values.map((category) {
+              final selected = category == _category;
+              return ChoiceChip(
+                label: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(category.icon, size: 18),
+                    const SizedBox(width: 6),
+                    Text(l10n.categoryLabel(category)),
+                  ],
+                ),
+                selected: selected,
+                onSelected: (_) => setState(() => _category = category),
+              );
+            }).toList(),
+          ),
+        ],
       ],
     );
   }
@@ -686,10 +900,15 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n.testStepTitle, style: theme.textTheme.titleLarge),
+        Text(
+          _importMode ? l10n.importTestStepTitle : l10n.testStepTitle,
+          style: theme.textTheme.titleLarge,
+        ),
         const SizedBox(height: 6),
         Text(
-          l10n.testStepHint(descriptor.displayName),
+          _importMode
+              ? l10n.importTestStepHint
+              : l10n.testStepHint(descriptor.displayName),
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -713,15 +932,21 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  children: [
-                    const Icon(Icons.tag_outlined, size: 18),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(deviceId, style: theme.textTheme.bodyMedium),
-                    ),
-                  ],
-                ),
+                // No device id in import mode — the fleet call has none.
+                if (deviceId.isNotEmpty) ...[
+                  Row(
+                    children: [
+                      const Icon(Icons.tag_outlined, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          deviceId,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 if (regNo.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Row(
@@ -781,7 +1006,9 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
               ),
             ),
           ),
-        if (_testState == _TestState.success)
+        if (_testState == _TestState.success && _importMode)
+          _buildFleetChecklist(),
+        if (_testState == _TestState.success && !_importMode)
           Card(
             color: AppColors.live.withValues(alpha: 0.12),
             child: Padding(
@@ -877,6 +1104,93 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
           ),
         const SizedBox(height: 16),
         Text(l10n.credentialsPrivacy, textAlign: TextAlign.center),
+      ],
+    );
+  }
+
+  /// Fleet checklist shown after a successful test in import mode:
+  /// one row per vehicle (reg no / name + live status), already-saved
+  /// vehicles unchecked and disabled, everything else selected.
+  Widget _buildFleetChecklist() {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final selectable = _fleetVehicles
+        .where((v) => !_alreadyAddedIds.contains(v.id))
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.importSelectHint,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.vehiclesFound(
+            _fleetVehicles.length,
+            _descriptor.displayName,
+          ),
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            TextButton(
+              onPressed: selectable.isEmpty
+                  ? null
+                  : () => setState(
+                      () => _selectedVehicleIds =
+                          selectable.map((v) => v.id).toSet(),
+                    ),
+              child: Text(l10n.selectAll),
+            ),
+            TextButton(
+              onPressed: _selectedVehicleIds.isEmpty
+                  ? null
+                  : () => setState(() => _selectedVehicleIds = {}),
+              child: Text(l10n.selectNone),
+            ),
+          ],
+        ),
+        ..._fleetVehicles.map((vehicle) {
+          final alreadyAdded = _alreadyAddedIds.contains(vehicle.id);
+          final selected = _selectedVehicleIds.contains(vehicle.id);
+          return Card(
+            child: CheckboxListTile(
+              value: selected,
+              onChanged: alreadyAdded
+                  ? null
+                  : (value) => setState(() {
+                      if (value == true) {
+                        _selectedVehicleIds.add(vehicle.id);
+                      } else {
+                        _selectedVehicleIds.remove(vehicle.id);
+                      }
+                    }),
+              title: Text(
+                vehicle.displayName,
+                style: theme.textTheme.titleMedium,
+              ),
+              subtitle: Text(
+                alreadyAdded
+                    ? l10n.alreadyAdded
+                    : l10n.statusLabel(vehicle.status),
+              ),
+              secondary: VehicleStatusChip(status: vehicle.status),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+          );
+        }),
+        if (_alreadyAddedIds.length == _fleetVehicles.length)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              l10n.backupNothingNew(_fleetVehicles.length),
+              style: theme.textTheme.bodyMedium,
+            ),
+          ),
       ],
     );
   }

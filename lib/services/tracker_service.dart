@@ -70,6 +70,45 @@ class TrackerService {
     startPolling();
   }
 
+  /// Re-stamps the saved categories onto the live vehicles already in
+  /// memory — no network fetch. Used after editing a vehicle so the
+  /// fleet list shows the new category immediately, even when the
+  /// account is not due for a poll yet ([_refreshAccount]'s
+  /// minimum-interval guard would otherwise keep the old category
+  /// until the next poll).
+  Future<void> restampCategories() async {
+    final saved = await storage.loadVehicles();
+    vehicles.value = vehicles.value.map((vehicle) {
+      final account = _strictMatchingAccount(vehicle, saved);
+      return account == null
+          ? vehicle
+          : vehicle.copyWith(category: account.category);
+    }).toList();
+  }
+
+  /// The saved account a live [vehicle] belongs to: same provider,
+  /// and the saved device id equals the vehicle id or IMEI, or the
+  /// saved reg no equals the vehicle name/plate (normalised) — the
+  /// same rule [fetchHistoryFor] uses, but WITHOUT its first-account
+  /// fallback: stamping a category from the wrong account of the
+  /// same provider would be worse than stamping none.
+  SavedVehicle? _strictMatchingAccount(
+    Vehicle vehicle,
+    List<SavedVehicle> saved,
+  ) {
+    final reg = normalizeRegNo(vehicle.displayName);
+    for (final account in saved) {
+      if (account.providerKey != vehicle.providerKey) continue;
+      if (account.deviceId == vehicle.id ||
+          (vehicle.imei != null && account.deviceId == vehicle.imei) ||
+          (account.regNo != null &&
+              normalizeRegNo(account.regNo!) == reg)) {
+        return account;
+      }
+    }
+    return null;
+  }
+
   /// Refreshes every saved account that is due for a poll.
   Future<void> refreshAll() async {
     if (isRefreshing.value) return;

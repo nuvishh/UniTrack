@@ -38,6 +38,12 @@ class PauldeaTrackClient extends GpsProviderClient {
   @override
   GpsProvider get provider => GpsProvider.pauldeatrack;
 
+  /// PauldeaTrack only answers per-vehicle requests (the
+  /// vehicle_registration parameter selects one vehicle) — there is no
+  /// fleet endpoint, so Easy Fleet Import is not offered for it.
+  @override
+  bool get supportsFleetImport => false;
+
   static const _base = 'https://mobiles.pauldeatrack.com/ptrack';
 
   /// Base URL (live-verified 2026-11-11).

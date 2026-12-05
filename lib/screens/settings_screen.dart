@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../l10n/app_localizations.dart';
@@ -19,8 +20,11 @@ import '../providers/theme_provider.dart';
 import '../providers/tracker_provider.dart';
 import '../services/backup_service.dart';
 import '../services/provider_registry_service.dart';
+import '../services/update_checker.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_widgets.dart';
+import '../widgets/edit_vehicle_sheet.dart';
+import '../widgets/update_card.dart';
 import '../widgets/vehicle_category_icon.dart';
 
 /// Settings: appearance, language, notifications, refresh interval,
@@ -521,11 +525,22 @@ class SettingsScreen extends ConsumerWidget {
                         ),
                         title: Text(vehicle.displayName ?? vehicle.deviceId),
                         subtitle: Text('$displayName · ${vehicle.deviceId}'),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.delete_outline),
-                          tooltip: l10n.remove,
-                          onPressed: () =>
-                              _deleteVehicle(context, ref, vehicle),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.edit_outlined),
+                              tooltip: l10n.editVehicle,
+                              onPressed: () =>
+                                  editVehicle(context, ref, vehicle),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline),
+                              tooltip: l10n.remove,
+                              onPressed: () =>
+                                  _deleteVehicle(context, ref, vehicle),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -661,9 +676,21 @@ class SettingsScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('UniTrack', style: theme.textTheme.titleLarge),
-                            Text(
-                              l10n.versionLabel('1.5.2 (build 19)'),
-                              style: theme.textTheme.bodySmall,
+                            // The installed version, read live — the
+                            // old hardcoded '1.5.2 (build 19)' went
+                            // stale the moment v1.6.0 shipped.
+                            FutureBuilder<PackageInfo>(
+                              future: PackageInfo.fromPlatform(),
+                              builder: (context, snapshot) {
+                                final version = snapshot.hasData
+                                    ? '${snapshot.data!.version} '
+                                          '(build ${snapshot.data!.buildNumber})'
+                                    : '…';
+                                return Text(
+                                  l10n.versionLabel(version),
+                                  style: theme.textTheme.bodySmall,
+                                );
+                              },
                             ),
                           ],
                         ),
@@ -679,6 +706,14 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
+          // In-app update (Android only): the card itself renders
+          // nothing elsewhere, so the whole section stays hidden
+          // on iOS, where a GitHub APK cannot install.
+          if (UpdateChecker.isSupported) ...[
+            SectionHeader(title: l10n.appUpdate),
+            const UpdateCard(),
+            const SizedBox(height: 24),
+          ],
           Card(
             child: ListTile(
               leading: Icon(

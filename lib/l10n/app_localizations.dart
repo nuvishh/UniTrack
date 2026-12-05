@@ -238,6 +238,9 @@ class AppLocalizations {
   String get historyUnavailable => t('historyUnavailable');
   String get historyError => t('historyError');
   String get removeVehicle => t('removeVehicle');
+  String get editVehicle => t('editVehicle');
+  String get saveChanges => t('saveChanges');
+  String get vehicleUpdated => t('vehicleUpdated');
   String get vehicleRemoved => t('vehicleRemoved');
   String get shareVehicle => t('shareVehicle');
   String get openInMaps => t('openInMaps');
@@ -353,6 +356,60 @@ class AppLocalizations {
       tp('unreachableError', {'provider': providerName});
   String connectionFailedDetail(String error) =>
       tp('connectionFailedDetail', {'error': error});
+
+  // ---- Fleet import ----
+  String get addModeLabel => t('addModeLabel');
+  String get addModeSingle => t('addModeSingle');
+  String get addModeImport => t('addModeImport');
+  String get addModeHint => t('addModeHint');
+  String get importStep2Subtitle => t('importStep2Subtitle');
+  String get importTestStepTitle => t('importTestStepTitle');
+  String get importTestStepHint => t('importTestStepHint');
+  String get importSelectHint => t('importSelectHint');
+  String get alreadyAdded => t('alreadyAdded');
+  String get selectAll => t('selectAll');
+  String get selectNone => t('selectNone');
+  String get importSelected => t('importSelected');
+  String get importing => t('importing');
+  String get importDoneTitle => t('importDoneTitle');
+  String get noVehiclesToImport => t('noVehiclesToImport');
+  String get importTestFirstNote => t('importTestFirstNote');
+
+  String importSelectedCount(int n) =>
+      tp('importSelectedCount', {'n': '$n'});
+  String importSummary(int imported, int alreadyAdded) => tp(
+    'importSummary',
+    {'imported': '$imported', 'already': '$alreadyAdded'},
+  );
+
+  // ---- App update (GitHub releases) ----
+  String get appUpdate => t('appUpdate');
+  String get checkForUpdates => t('checkForUpdates');
+  String get checkForUpdatesSubtitle => t('checkForUpdatesSubtitle');
+  String get checkNow => t('checkNow');
+  String get checkingForUpdates => t('checkingForUpdates');
+  String get upToDate => t('upToDate');
+  String get updateAvailableTitle => t('updateAvailableTitle');
+  String get releaseNotes => t('releaseNotes');
+  String get viewRelease => t('viewRelease');
+  String get downloadAndInstall => t('downloadAndInstall');
+  String get later => t('later');
+  String get downloadingUpdate => t('downloadingUpdate');
+  String get installingUpdate => t('installingUpdate');
+  String get updateInstalled => t('updateInstalled');
+  String get updateCheckFailed => t('updateCheckFailed');
+  String get updateDownloadFailed => t('updateDownloadFailed');
+  String get updateInstallFailed => t('updateInstallFailed');
+  String get updatePermissionTitle => t('updatePermissionTitle');
+  String get updatePermissionMessage => t('updatePermissionMessage');
+  String get updateRateLimited => t('updateRateLimited');
+  String get updateNoApk => t('updateNoApk');
+
+  String updateAvailableMessage(String latest, String current) => tp(
+    'updateAvailableMessage',
+    {'v': latest, 'current': current},
+  );
+  String downloadingPercent(int n) => tp('downloadingPercent', {'n': '$n'});
 
   // ---- Vehicle detail (extra) ----
   String get backToFleet => t('backToFleet');
@@ -642,6 +699,9 @@ const Map<String, Map<String, String>> _strings = {
     'historyUnavailable': 'History is not supported for this provider.',
     'historyError': 'Could not load history',
     'removeVehicle': 'Remove vehicle',
+    'editVehicle': 'Edit vehicle',
+    'saveChanges': 'Save changes',
+    'vehicleUpdated': 'Vehicle updated',
     'removeVehicleConfirm': 'Remove {name} from UniTrack?',
     'vehicleRemoved': 'Vehicle removed',
     'shareVehicle': 'Share vehicle',
@@ -738,6 +798,59 @@ const Map<String, Map<String, String>> _strings = {
     'unreachableError': 'Could not reach {provider} — check your internet connection and try again.',
     'unexpectedResponseError': 'The provider returned an unexpected response. Try again, or check the API key.',
     'connectionFailedDetail': 'Connection failed: {error}',
+    // Fleet import.
+    'addModeLabel': 'How to add',
+    'addModeSingle': 'Add one vehicle',
+    'addModeImport': 'Import whole fleet',
+    'addModeHint':
+        'Add a single vehicle, or import every vehicle on this account at once.',
+    'importStep2Subtitle':
+        'Only the account secret is needed — the whole fleet will be listed for you to pick from.',
+    'importTestStepTitle': 'Pick vehicles to import',
+    'importTestStepHint':
+        'Test the connection, then choose which vehicles to add.',
+    'importSelectHint':
+        'Choose the vehicles to import — all are selected by default.',
+    'alreadyAdded': 'Already added',
+    'selectAll': 'Select all',
+    'selectNone': 'None',
+    'importSelected': 'Import selected',
+    'importSelectedCount': 'Import {n} selected',
+    'importing': 'Importing…',
+    'importDoneTitle': 'Fleet imported',
+    'importSummary': '{imported} imported, {already} already added',
+    // App update (GitHub releases).
+    'appUpdate': 'App update',
+    'checkForUpdates': 'Check for updates',
+    'checkForUpdatesSubtitle':
+        'Check GitHub for a newer UniTrack release',
+    'checkNow': 'Check now',
+    'checkingForUpdates': 'Checking for updates…',
+    'upToDate': 'You are up to date',
+    'updateAvailableTitle': 'Update available',
+    'updateAvailableMessage':
+        'UniTrack {v} is available — you have {current}.',
+    'releaseNotes': "What's new",
+    'viewRelease': 'View release on GitHub',
+    'downloadAndInstall': 'Download & install',
+    'later': 'Later',
+    'downloadingUpdate': 'Downloading update…',
+    'downloadingPercent': 'Downloaded {n}%',
+    'installingUpdate': 'Installing update…',
+    'updateInstalled': 'Update installed',
+    'updateCheckFailed': 'Could not check for updates',
+    'updateDownloadFailed': 'Download failed',
+    'updateInstallFailed': 'Installation failed',
+    'updatePermissionTitle': 'Allow installing apps',
+    'updatePermissionMessage':
+        'To install the update, allow "Install unknown apps" for UniTrack in Settings → Apps → UniTrack.',
+    'updateRateLimited':
+        'GitHub is limiting update checks right now — try again later.',
+    'updateNoApk': 'No APK found in the latest release.',
+    'noVehiclesToImport':
+        'No vehicles found on this account. Check the credentials and try again.',
+    'importTestFirstNote':
+        'Test the connection first — Import unlocks after a successful test.',
     'backToFleet': 'Back to fleet',
     'liveLocationHint': 'Live location — tap for the full map',
     'coordinatesCopied': 'Coordinates copied.',
@@ -982,6 +1095,9 @@ const Map<String, Map<String, String>> _strings = {
     'historyUnavailable': 'ഈ പ്രൊവൈഡറിന് ചരിത്രം ലഭ്യമല്ല.',
     'historyError': 'ചരിത്രം ലോഡ് ചെയ്യാനായില്ല',
     'removeVehicle': 'വാഹനം നീക്കം ചെയ്യുക',
+    'editVehicle': 'വാഹനം തിരുത്തുക',
+    'saveChanges': 'മാറ്റങ്ങൾ സംരക്ഷിക്കുക',
+    'vehicleUpdated': 'വാഹനം അപ്ഡേറ്റ് ചെയ്തു',
     'removeVehicleConfirm': '{name} UniTrack-ൽ നിന്ന് നീക്കം ചെയ്യണോ?',
     'vehicleRemoved': 'വാഹനം നീക്കം ചെയ്തു',
     'shareVehicle': 'വാഹനം പങ്കിടുക',
@@ -1083,6 +1199,60 @@ const Map<String, Map<String, String>> _strings = {
     'unreachableError': '{provider}-നെ ബന്ധപ്പെടാനായില്ല — ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.',
     'unexpectedResponseError': 'പ്രൊവൈഡർ അപ്രതീക്ഷിത പ്രതികരണം നൽകി. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ API കീ പരിശോധിക്കുക.',
     'connectionFailedDetail': 'കണക്ഷൻ പരാജയപ്പെട്ടു: {error}',
+    // Fleet import.
+    'addModeLabel': 'എങ്ങനെ ചേർക്കണം',
+    'addModeSingle': 'ഒരു വാഹനം ചേർക്കുക',
+    'addModeImport': 'മുഴുവൻ ഫ്ലീറ്റും ഇംപോർട്ട് ചെയ്യുക',
+    'addModeHint':
+        'ഒരു വാഹനം ചേർക്കുക, അല്ലെങ്കിൽ ഈ അക്കൗണ്ടിലെ എല്ലാ വാഹനങ്ങളും ഒരുമിച്ച് ഇംപോർട്ട് ചെയ്യുക.',
+    'importStep2Subtitle':
+        'അക്കൗണ്ട് സീക്രട്ട് മാത്രം മതി — മുഴുവൻ ഫ്ലീറ്റും തിരഞ്ഞെടുക്കാൻ ലിസ്റ്റ് ചെയ്യും.',
+    'importTestStepTitle': 'ഇംപോർട്ട് ചെയ്യാൻ വാഹനങ്ങൾ തിരഞ്ഞെടുക്കുക',
+    'importTestStepHint':
+        'കണക്ഷൻ പരിശോധിച്ച ശേഷം ഏതൊക്കെ വാഹനങ്ങൾ ചേർക്കണമെന്ന് തിരഞ്ഞെടുക്കുക.',
+    'importSelectHint':
+        'ഇംപോർട്ട് ചെയ്യാൻ വാഹനങ്ങൾ തിരഞ്ഞെടുക്കുക — സ്ഥിരമായി എല്ലാം തിരഞ്ഞെടുത്തിരിക്കും.',
+    'alreadyAdded': 'ഇതിനകം ചേർത്തിട്ടുണ്ട്',
+    'selectAll': 'എല്ലാം തിരഞ്ഞെടുക്കുക',
+    'selectNone': 'ഒന്നുമില്ല',
+    'importSelected': 'തിരഞ്ഞെടുത്തവ ഇംപോർട്ട് ചെയ്യുക',
+    'importSelectedCount': '{n} എണ്ണം ഇംപോർട്ട് ചെയ്യുക',
+    'importing': 'ഇംപോർട്ട് ചെയ്യുന്നു…',
+    'importDoneTitle': 'ഫ്ലീറ്റ് ഇംപോർട്ട് ചെയ്തു',
+    'importSummary':
+        '{imported} ഇംപോർട്ട് ചെയ്തു, {already} ഇതിനകം ചേർത്തിട്ടുണ്ട്',
+    // App update (GitHub releases).
+    'appUpdate': 'ആപ്പ് അപ്ഡേറ്റ്',
+    'checkForUpdates': 'അപ്ഡേറ്റുകൾ പരിശോധിക്കുക',
+    'checkForUpdatesSubtitle':
+        'പുതിയ UniTrack റിലീസ് ഉണ്ടോ എന്ന് GitHub-ൽ പരിശോധിക്കുക',
+    'checkNow': 'ഇപ്പോൾ പരിശോധിക്കുക',
+    'checkingForUpdates': 'അപ്ഡേറ്റുകൾ പരിശോധിക്കുന്നു…',
+    'upToDate': 'നിങ്ങൾ ഏറ്റവും പുതിയ പതിപ്പിലാണ്',
+    'updateAvailableTitle': 'അപ്ഡേറ്റ് ലഭ്യമാണ്',
+    'updateAvailableMessage':
+        'UniTrack {v} ലഭ്യമാണ് — നിങ്ങളുടെ പതിപ്പ് {current} ആണ്.',
+    'releaseNotes': 'പുതിയതെന്താണ്',
+    'viewRelease': 'GitHub-ൽ റിലീസ് കാണുക',
+    'downloadAndInstall': 'ഡൗൺലോഡ് ചെയ്ത് ഇൻസ്റ്റാൾ ചെയ്യുക',
+    'later': 'പിന്നീട്',
+    'downloadingUpdate': 'അപ്ഡേറ്റ് ഡൗൺലോഡ് ചെയ്യുന്നു…',
+    'downloadingPercent': '{n}% ഡൗൺലോഡ് ചെയ്തു',
+    'installingUpdate': 'അപ്ഡേറ്റ് ഇൻസ്റ്റാൾ ചെയ്യുന്നു…',
+    'updateInstalled': 'അപ്ഡേറ്റ് ഇൻസ്റ്റാൾ ചെയ്തു',
+    'updateCheckFailed': 'അപ്ഡേറ്റുകൾ പരിശോധിക്കാനായില്ല',
+    'updateDownloadFailed': 'ഡൗൺലോഡ് പരാജയപ്പെട്ടു',
+    'updateInstallFailed': 'ഇൻസ്റ്റാളേഷൻ പരാജയപ്പെട്ടു',
+    'updatePermissionTitle': 'ആപ്പ് ഇൻസ്റ്റാൾ അനുവദിക്കുക',
+    'updatePermissionMessage':
+        'അപ്ഡേറ്റ് ഇൻസ്റ്റാൾ ചെയ്യാൻ Settings → Apps → UniTrack-ൽ "Install unknown apps" അനുവദിക്കുക.',
+    'updateRateLimited':
+        'GitHub അപ്ഡേറ്റ് പരിശോധന ഇപ്പോൾ പരിമിതപ്പെടുത്തിയിരിക്കുന്നു — പിന്നീട് ശ്രമിക്കുക.',
+    'updateNoApk': 'ഏറ്റവും പുതിയ റിലീസിൽ APK കണ്ടെത്താനായില്ല.',
+    'noVehiclesToImport':
+        'ഈ അക്കൗണ്ടിൽ വാഹനങ്ങളൊന്നും കണ്ടെത്തിയില്ല. ക്രെഡൻഷ്യലുകൾ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.',
+    'importTestFirstNote':
+        'ആദ്യം കണക്ഷൻ പരിശോധിക്കുക — വിജയകരമായ പരിശോധനയ്ക്ക് ശേഷം ഇംപോർട്ട് ചെയ്യാം.',
     'backToFleet': 'ഫ്ലീറ്റിലേക്ക് തിരികെ',
     'liveLocationHint': 'ലൈവ് ലൊക്കേഷൻ — മുഴുവൻ മാപ്പിനായി ടാപ്പ് ചെയ്യുക',
     'coordinatesCopied': 'കോർഡിനേറ്റുകൾ പകർത്തി.',

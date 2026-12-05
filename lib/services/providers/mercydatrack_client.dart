@@ -32,6 +32,12 @@ class MercyDataTrackClient extends GpsProviderClient {
   @override
   GpsProvider get provider => GpsProvider.mercydatrack;
 
+  /// MercyDataTrack only answers per-vehicle requests (the
+  /// vehicle_registration parameter selects one vehicle) — there is no
+  /// fleet endpoint, so Easy Fleet Import is not offered for it.
+  @override
+  bool get supportsFleetImport => false;
+
   static const _base = 'https://klconsole.mercydatrack.com/mtrack';
 
   /// Base URL (live-verified 2026-11-11).

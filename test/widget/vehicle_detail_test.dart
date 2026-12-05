@@ -7,6 +7,7 @@ import 'package:unitrack/models/trip_point.dart';
 import 'package:unitrack/models/vehicle.dart';
 import 'package:unitrack/models/vehicle_category.dart';
 import 'package:unitrack/providers/storage_provider.dart';
+import 'package:unitrack/providers/tracker_provider.dart';
 import 'package:unitrack/providers/trip_log_provider.dart';
 import 'package:unitrack/screens/vehicle_detail_screen.dart';
 import 'package:unitrack/services/secure_storage_service.dart';
@@ -48,10 +49,41 @@ const _vehicle = Vehicle(
   category: VehicleCategory.truck,
 );
 
+/// A tracker that never polls: the edit flow's restamp + refresh
+/// calls are no-ops, so the test never touches the network.
+class _NoopTracker extends TrackerNotifier {
+  @override
+  TrackerState build() => const TrackerState();
+
+  @override
+  Future<void> restampCategories() async {}
+
+  @override
+  Future<void> refreshAll() async {}
+}
+
+/// Storage holding the saved account for [_vehicle], so the edit
+/// button can resolve it.
+class _FakeStorageWithVehicle extends _FakeStorage {
+  @override
+  Future<List<SavedVehicle>> loadVehicles() async => [
+    const SavedVehicle(
+      id: 'v1',
+      providerKey: 'aargee',
+      deviceId: '860000000000001',
+      regNo: 'KL00XX0001',
+      displayName: 'KL00XX0001',
+      category: VehicleCategory.truck,
+    ),
+  ];
+}
+
 Future<void> _pumpDetail(
   WidgetTester tester,
-  Map<String, List<TripPoint>> log,
-) async {
+  Map<String, List<TripPoint>> log, {
+  SecureStorageService? storage,
+  bool noopTracker = false,
+}) async {
   // Tall surface: the detail screen scrolls and the "Today's trip"
   // section sits below the fold on a phone-sized surface.
   tester.view.physicalSize = const Size(430, 1400);
@@ -61,8 +93,11 @@ Future<void> _pumpDetail(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        secureStorageServiceProvider.overrideWithValue(_FakeStorage()),
+        secureStorageServiceProvider.overrideWithValue(
+          storage ?? _FakeStorage(),
+        ),
         tripLogProvider.overrideWith(() => _TestTripLog(log)),
+        if (noopTracker) trackerProvider.overrideWith(_NoopTracker.new),
       ],
       child: MaterialApp(
         theme: AppTheme.light,
@@ -126,5 +161,35 @@ void main() {
       find.textContaining('No trip data today yet'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('edit button opens the sheet and saves the new category',
+      (tester) async {
+    await _pumpDetail(
+      tester,
+      {},
+      storage: _FakeStorageWithVehicle(),
+      noopTracker: true,
+    );
+
+    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    // No pumpAndSettle here: the live status chip pulses forever.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Edit vehicle'), findsOneWidget);
+    await tester.tap(find.text('Bus'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Save changes'));
+    await tester.tap(find.text('Save changes'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // The sheet closes, the update is confirmed, and the detail
+    // screen now shows the new category.
+    expect(find.text('Edit vehicle'), findsNothing);
+    expect(find.text('Vehicle updated'), findsOneWidget);
+    expect(find.text('Bus'), findsWidgets);
   });
 }

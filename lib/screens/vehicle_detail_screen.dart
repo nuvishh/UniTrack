@@ -10,7 +10,9 @@ import 'package:share_plus/share_plus.dart';
 import '../l10n/app_localizations.dart';
 import '../models/trip_point.dart';
 import '../models/vehicle.dart';
+import '../models/vehicle_category.dart';
 import '../providers/registry_provider.dart';
+import '../providers/saved_vehicles_provider.dart';
 import '../providers/tracker_provider.dart';
 import '../providers/trip_log_provider.dart';
 import '../services/map_mode.dart';
@@ -20,6 +22,7 @@ import '../services/trip_summary.dart';
 import '../theme/app_theme.dart';
 import '../utils/geo.dart';
 import '../widgets/app_widgets.dart';
+import '../widgets/edit_vehicle_sheet.dart';
 import '../widgets/osm_attribution.dart';
 import '../widgets/vehicle_category_icon.dart';
 import '../widgets/vehicle_status_chip.dart';
@@ -134,6 +137,12 @@ class _VehicleDetailScreenState extends ConsumerState<VehicleDetailScreen> {
   Timer? _playbackTimer;
   bool _playing = false;
   double _playbackSpeed = 1.0;
+
+  /// Category picked in the edit sheet, applied to the live vehicle
+  /// shown here until the next poll re-stamps it from storage (the
+  /// sheet already does that too — this just keeps this screen in
+  /// sync without waiting for the poll).
+  VehicleCategory? _editedCategory;
 
   @override
   void dispose() {
@@ -252,6 +261,27 @@ class _VehicleDetailScreenState extends ConsumerState<VehicleDetailScreen> {
     );
   }
 
+  /// Opens the edit sheet for this vehicle. The saved account is
+  /// resolved from the live snapshot with the tracker's matching
+  /// rule; if none is found (should not happen for a listed
+  /// vehicle), a plain message is shown instead of the sheet.
+  Future<void> _editVehicle() async {
+    final saved = await ref.read(savedVehiclesProvider.future);
+    final account = findSavedVehicleForLive(widget.vehicle, saved);
+    if (!mounted) return;
+    if (account == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).vehicleNotFound),
+        ),
+      );
+      return;
+    }
+    final updated = await editVehicle(context, ref, account);
+    if (updated == null || !mounted) return;
+    setState(() => _editedCategory = updated.category);
+  }
+
   Widget _infoRow(
     IconData icon,
     String label,
@@ -300,7 +330,11 @@ class _VehicleDetailScreenState extends ConsumerState<VehicleDetailScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
-    final vehicle = widget.vehicle;
+    // The edited category applies immediately on this screen; the
+    // next poll re-stamps it from storage anyway.
+    final vehicle = _editedCategory == null
+        ? widget.vehicle
+        : widget.vehicle.copyWith(category: _editedCategory);
     // Descriptor-aware provider info (works for registry-added
     // providers too — GpsProvider.fromKey would throw for them).
     final descriptors = ref.watch(providerDescriptorsProvider);
@@ -335,6 +369,13 @@ class _VehicleDetailScreenState extends ConsumerState<VehicleDetailScreen> {
             color: theme.colorScheme.onSurface,
           ),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: l10n.editVehicle,
+            onPressed: _editVehicle,
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),

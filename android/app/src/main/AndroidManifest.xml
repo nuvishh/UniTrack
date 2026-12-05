@@ -8,6 +8,12 @@
     <!-- POST_NOTIFICATIONS: vehicle alerts (v1.4.0). Android 13+
          also asks at runtime via the plugin. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- REQUEST_INSTALL_PACKAGES: in-app update from GitHub releases
+         (ota_update). The system install prompt asks the user to
+         allow "Install unknown apps" for UniTrack on first update;
+         the plugin's own manifest also declares this, this entry
+         keeps it explicit in the app manifest. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
         android:label="unitrack"
         android:name="${applicationName}"
@@ -39,6 +45,19 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- FileProvider for ota_update (in-app update): shares the
+             downloaded APK in internal storage with the system
+             installer. The plugin downloads into files/ota_update/,
+             see res/xml/filepaths.xml. -->
+        <provider
+            android:name="sk.fourq.otaupdate.OtaUpdateFileProvider"
+            android:authorities="${applicationId}.ota_update_provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/filepaths" />
+        </provider>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

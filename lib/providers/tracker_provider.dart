@@ -135,6 +135,12 @@ class TrackerNotifier extends Notifier<TrackerState> {
     _syncFromService();
   }
 
+  /// Re-stamps saved categories onto the live fleet (no network).
+  Future<void> restampCategories() async {
+    await _service.restampCategories();
+    _syncFromService();
+  }
+
   /// Changes the global poll interval (persisted) and restarts polling.
   Future<void> setRefreshInterval(Duration interval) async {
     await _service.setRefreshInterval(interval);
