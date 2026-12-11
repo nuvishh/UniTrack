@@ -193,7 +193,7 @@
       "listPath": "response.LiveData",
       "minPollIntervalSeconds": 30,
       "overrideBuiltin": false,
-      "rateLimitNote": "Live snapshots only \u2014 no history endpoint.",
+      "rateLimitNote": "Live snapshots only — no history endpoint.",
       "secretHint": "user-id:key",
       "secretLabel": "User ID: Key",
       "supportsHistory": false,
@@ -248,7 +248,7 @@
       "listPath": "data",
       "minPollIntervalSeconds": 60,
       "overrideBuiltin": false,
-      "rateLimitNote": "Live snapshots only \u2014 no history endpoint.",
+      "rateLimitNote": "Live snapshots only — no history endpoint.",
       "secretHint": "username:password",
       "secretLabel": "Username: Password",
       "successCheck": {
@@ -366,7 +366,7 @@
       "listPath": "data",
       "minPollIntervalSeconds": 60,
       "overrideBuiltin": false,
-      "rateLimitNote": "Live snapshots only \u2014 no history endpoint.",
+      "rateLimitNote": "Live snapshots only — no history endpoint.",
       "secretHint": "username:password",
       "secretLabel": "Username: Password",
       "successCheck": {
@@ -421,7 +421,7 @@
       "key": "voltysoft",
       "minPollIntervalSeconds": 60,
       "overrideBuiltin": false,
-      "rateLimitNote": "100 requests/hour. Use HTTPS \u2014 plain HTTP returns 403.",
+      "rateLimitNote": "100 requests/hour. Use HTTPS — plain HTTP returns 403.",
       "secretHint": "user-id:api-key",
       "secretLabel": "User ID: API Key",
       "supportsHistory": true,
@@ -471,7 +471,7 @@
       "key": "hashtrace",
       "minPollIntervalSeconds": 30,
       "overrideBuiltin": false,
-      "rateLimitNote": "Live snapshots only \u2014 no history endpoint.",
+      "rateLimitNote": "Live snapshots only — no history endpoint.",
       "secretHint": "Your HashTrace auth key",
       "secretLabel": "Auth Key",
       "supportsHistory": false,
@@ -485,7 +485,58 @@
         }
       },
       "verified": true
+    },
+    {
+      "auth": {
+        "param": "company_id",
+        "secretFormat": "key",
+        "style": "query"
+      },
+      "authKind": "apiKey",
+      "baseUrl": "https://mvt.apmkingstrack.com",
+      "deviceIdHint": "Registration number, e.g. KL-67-3512",
+      "deviceIdLabel": "Vehicle Registration",
+      "deviceMatching": "strict",
+      "displayName": "APM KingsTrack",
+      "fields": {
+        "displayName": "plate_no",
+        "falseValues": [
+          "false",
+          "0",
+          "OFF"
+        ],
+        "id": "plate_no",
+        "ignition": "ignition",
+        "imei": "imei_no",
+        "lastUpdated": "timestamp",
+        "latitude": "latitude",
+        "longitude": "longitude",
+        "speed": "speed",
+        "trueValues": [
+          "true",
+          "1",
+          "ON"
+        ]
+      },
+      "fleet": {
+        "method": "GET",
+        "path": "/fleettracking/api/live/json",
+        "query": {
+          "company_id": "{secret}",
+          "user_id": "{secret}"
+        }
+      },
+      "genericCompatible": true,
+      "key": "apmkingstrack",
+      "minPollIntervalSeconds": 60,
+      "overrideBuiltin": false,
+      "rateLimitNote": "Live snapshots only — no history endpoint known.",
+      "secretHint": "Your company/user ID from APM KingsTrack (used for both company_id and user_id)",
+      "secretLabel": "Company / User ID",
+      "supportsHistory": false,
+      "timeoutSeconds": 20,
+      "verified": true
     }
   ],
-  "version": 2
+  "version": 3
 }

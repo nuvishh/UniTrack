@@ -6,12 +6,12 @@ import 'package:unitrack/models/provider_registry.dart';
 
 void main() {
   group('parseProviderRegistry', () {
-    test('parses the shipped registry.json: all 8 providers', () {
+    test('parses the shipped registry.json: all 9 providers', () {
       final file = File('providers/registry.json');
       expect(file.existsSync(), isTrue, reason: 'run from the repo root');
       final registry = parseProviderRegistry(file.readAsStringSync());
-      expect(registry.version, 2);
-      expect(registry.entries, hasLength(8));
+      expect(registry.version, 3);
+      expect(registry.entries, hasLength(9));
       expect(
         registry.entries.map((e) => e.key).toSet(),
         {
@@ -23,6 +23,7 @@ void main() {
           'pauldeatrack',
           'voltysoft',
           'hashtrace',
+          'apmkingstrack',
         },
       );
       // No real credential values anywhere — secrets appear only as
@@ -57,6 +58,15 @@ void main() {
       final liveTrace = registry.entryFor('radiant')!;
       expect(liveTrace.isHttps, isFalse);
       expect(liveTrace.listPath, 'response.LiveData');
+      // APM KingsTrack: one secret fills both company_id and user_id,
+      // bare JSON array (no listPath), live only.
+      final apm = registry.entryFor('apmkingstrack')!;
+      expect(apm.auth.style, 'query');
+      expect(apm.auth.param, 'company_id');
+      expect(apm.isHttps, isTrue);
+      expect(apm.listPath, isNull);
+      expect(apm.supportsHistory, isFalse);
+      expect(apm.fields.displayName, 'plate_no');
     });
 
     test('invalid entries are skipped, the rest still load', () {
