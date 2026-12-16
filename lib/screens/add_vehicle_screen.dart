@@ -124,10 +124,8 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
   /// True when the selected provider can list its whole fleet from
   /// the account credentials alone — the import option is offered
   /// only then.
-  bool get _supportsFleetImport => supportsFleetImportFor(
-    _providerKey,
-    ref.read(registryProvider).registry,
-  );
+  bool get _supportsFleetImport =>
+      supportsFleetImportFor(_providerKey, ref.read(registryProvider).registry);
 
   void _resetTest() {
     setState(() {
@@ -352,9 +350,7 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.importDoneTitle),
-        content: Text(
-          l10n.importSummary(imported, _alreadyAddedIds.length),
-        ),
+        content: Text(l10n.importSummary(imported, _alreadyAddedIds.length)),
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -564,8 +560,7 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
                     _importMode
                         ? (_importing
                               ? l10n.importing
-                              : (_testedOk &&
-                                        _selectedVehicleIds.isNotEmpty
+                              : (_testedOk && _selectedVehicleIds.isNotEmpty
                                     ? l10n.importSelectedCount(
                                         _selectedVehicleIds.length,
                                       )
@@ -578,9 +573,7 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: Text(
-                    _importMode
-                        ? l10n.importTestFirstNote
-                        : l10n.testFirstNote,
+                    _importMode ? l10n.importTestFirstNote : l10n.testFirstNote,
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -645,23 +638,25 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
+                            // Wrap, not Row: long names (APM KingsTrack,
+                            // HashTrace Tracker) keep their full width and
+                            // the badges flow to the next line instead of
+                            // squeezing the name into a mid-word break or
+                            // an ellipsis.
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                Expanded(
-                                  child: Text(
-                                    descriptor.displayName,
-                                    style: theme.textTheme.titleMedium,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    softWrap: false,
-                                  ),
+                                Text(
+                                  descriptor.displayName,
+                                  style: theme.textTheme.titleMedium,
                                 ),
                                 // Registry-added providers carry a
                                 // "Remote" badge so they stand apart
                                 // from the built-ins.
                                 if (descriptor.isRemote)
                                   Container(
-                                    margin: const EdgeInsets.only(right: 6),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 8,
                                       vertical: 3,
@@ -730,12 +725,18 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
             runSpacing: 8,
             children: [
               ChoiceChip(
-                label: Text(l10n.addModeSingle, style: TextStyle(color: theme.colorScheme.onSurface)),
+                label: Text(
+                  l10n.addModeSingle,
+                  style: TextStyle(color: theme.colorScheme.onSurface),
+                ),
                 selected: !_importMode,
                 onSelected: (_) => _setImportMode(false),
               ),
               ChoiceChip(
-                label: Text(l10n.addModeImport, style: TextStyle(color: theme.colorScheme.onSurface)),
+                label: Text(
+                  l10n.addModeImport,
+                  style: TextStyle(color: theme.colorScheme.onSurface),
+                ),
                 selected: _importMode,
                 onSelected: (_) => _setImportMode(true),
               ),
@@ -1131,10 +1132,7 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          l10n.vehiclesFound(
-            _fleetVehicles.length,
-            _descriptor.displayName,
-          ),
+          l10n.vehiclesFound(_fleetVehicles.length, _descriptor.displayName),
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
@@ -1144,8 +1142,9 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
               onPressed: selectable.isEmpty
                   ? null
                   : () => setState(
-                      () => _selectedVehicleIds =
-                          selectable.map((v) => v.id).toSet(),
+                      () => _selectedVehicleIds = selectable
+                          .map((v) => v.id)
+                          .toSet(),
                     ),
               child: Text(l10n.selectAll),
             ),
