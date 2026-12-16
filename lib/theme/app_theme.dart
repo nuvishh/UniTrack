@@ -334,6 +334,7 @@ class AppTheme {
         labelStyle: GoogleFonts.poppins(
           fontSize: 13,
           fontWeight: FontWeight.w700,
+          color: onSurface,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         side: BorderSide(color: outlineVariant),

@@ -651,6 +651,9 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
                                   child: Text(
                                     descriptor.displayName,
                                     style: theme.textTheme.titleMedium,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    softWrap: false,
                                   ),
                                 ),
                                 // Registry-added providers carry a
@@ -727,12 +730,12 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
             runSpacing: 8,
             children: [
               ChoiceChip(
-                label: Text(l10n.addModeSingle),
+                label: Text(l10n.addModeSingle, style: TextStyle(color: theme.colorScheme.onSurface)),
                 selected: !_importMode,
                 onSelected: (_) => _setImportMode(false),
               ),
               ChoiceChip(
-                label: Text(l10n.addModeImport),
+                label: Text(l10n.addModeImport, style: TextStyle(color: theme.colorScheme.onSurface)),
                 selected: _importMode,
                 onSelected: (_) => _setImportMode(true),
               ),
