@@ -243,7 +243,13 @@ class RemoteProviderClient extends GpsProviderClient {
       final base = entry.baseUrl.endsWith('/')
           ? entry.baseUrl.substring(0, entry.baseUrl.length - 1)
           : entry.baseUrl;
-      final path = substitute(endpoint.path, parts);
+      // Registry paths may start with '/' (e.g. APM '/live/json');
+      // strip leading slashes so joining never yields '//', which
+      // some providers reject with HTTP 400.
+      final path = substitute(
+        endpoint.path,
+        parts,
+      ).replaceFirst(RegExp(r'^/+'), '');
       final uri = Uri.parse('$base/$path').replace(
         queryParameters: endpoint.query.isEmpty
             ? null

@@ -142,11 +142,25 @@ void main() {
         to: DateTime(2026, 12, 22, 15),
         httpClient: client,
       );
-      expect(seenUri!.path, endsWith('/trip/report'));
+      expect(seenUri!.path, '/dealer/api/trip/report');
+      expect(seenUri!.path, isNot(contains('//')));
       expect(seenUri!.queryParameters['plate_no'], 'KL-00-XX-0000');
       expect(seenUri!.queryParameters['fromDate'], '2026-12-22');
       expect(seenUri!.queryParameters['toDate'], '2026-12-22');
       expect(report.summary!.trips, 1);
+    });
+
+    test('fleet path has no double slash', () async {
+      Uri? seenUri;
+      final client = MockClient((request) async {
+        seenUri = request.url;
+        return http.Response('[]', 200);
+      });
+      await RemoteProviderClient(entry).fetchLiveVehicles(
+        const ProviderCredentials(deviceId: '', secret: 'fake-id'),
+        httpClient: client,
+      );
+      expect(seenUri!.path, '/dealer/api/live/json');
     });
 
     test('provider error object becomes a ProviderException', () async {
