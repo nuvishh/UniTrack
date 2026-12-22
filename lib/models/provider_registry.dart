@@ -89,6 +89,7 @@ class RegistryEntry {
     required this.fleetEndpoint,
     this.vehicleEndpoint,
     this.historyEndpoint,
+    this.historyKind,
     this.historyDeviceParam,
     required this.fields,
     this.listPath,
@@ -142,6 +143,16 @@ class RegistryEntry {
 
   /// History endpoint, when the provider supports history.
   final RegistryEndpoint? historyEndpoint;
+
+  /// How the history endpoint answers: null/'points' = breadcrumb
+  /// points with coordinates (route history); 'apmTripReport' = a
+  /// trip summary + status timeline with no coordinates
+  /// (APM KingsTrack trip/report). Trip-report providers keep
+  /// [supportsHistory] false — there is no route to draw.
+  final String? historyKind;
+
+  bool get supportsTripReport =>
+      historyKind == 'apmTripReport' && historyEndpoint != null;
 
   /// When history needs the device id under a different parameter
   /// name depending on its shape: numeric ids go to
@@ -201,9 +212,8 @@ class RegistryEntry {
           : RegistryEndpoint.fromJson(json['vehicle'] as Map<String, dynamic>),
       historyEndpoint: json['history'] == null
           ? null
-          : RegistryEndpoint.fromJson(
-              json['history'] as Map<String, dynamic>,
-            ),
+          : RegistryEndpoint.fromJson(json['history'] as Map<String, dynamic>),
+      historyKind: json['historyKind'] as String?,
       historyDeviceParam: json['historyDeviceParam'] == null
           ? null
           : RegistryHistoryDeviceParam.fromJson(
@@ -283,9 +293,7 @@ class RegistryEndpoint {
     return RegistryEndpoint(
       method: (json['method'] as String? ?? 'GET').toUpperCase(),
       path: json['path'] as String,
-      query: rawQuery.map(
-        (key, value) => MapEntry(key, value.toString()),
-      ),
+      query: rawQuery.map((key, value) => MapEntry(key, value.toString())),
       body: json['body'] as Map<String, dynamic>?,
     );
   }

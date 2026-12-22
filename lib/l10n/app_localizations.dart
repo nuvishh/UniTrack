@@ -225,6 +225,12 @@ class AppLocalizations {
   String get coordinates => t('coordinates');
   String get todaysTrip => t('todaysTrip');
   String get todaysRoute => t('todaysRoute');
+  String get tripReport => t('tripReport');
+  String get loadTripReport => t('loadTripReport');
+  String get tripsLabel => t('tripsLabel');
+  String get idleTime => t('idleTime');
+  String get stoppedTime => t('stoppedTime');
+  String get noTripReport => t('noTripReport');
   String get history => t('history');
   String get distance => t('distance');
   String get drivingTime => t('drivingTime');
@@ -316,6 +322,7 @@ class AppLocalizations {
   String get authDefault => t('authDefault');
   String get livePlusHistory => t('livePlusHistory');
   String get liveOnly => t('liveOnly');
+  String get livePlusTripReport => t('livePlusTripReport');
   String get remoteBadge => t('remoteBadge');
   String get step2Subtitle => t('step2Subtitle');
   String get deviceIdHelper => t('deviceIdHelper');
@@ -375,12 +382,11 @@ class AppLocalizations {
   String get noVehiclesToImport => t('noVehiclesToImport');
   String get importTestFirstNote => t('importTestFirstNote');
 
-  String importSelectedCount(int n) =>
-      tp('importSelectedCount', {'n': '$n'});
-  String importSummary(int imported, int alreadyAdded) => tp(
-    'importSummary',
-    {'imported': '$imported', 'already': '$alreadyAdded'},
-  );
+  String importSelectedCount(int n) => tp('importSelectedCount', {'n': '$n'});
+  String importSummary(int imported, int alreadyAdded) => tp('importSummary', {
+    'imported': '$imported',
+    'already': '$alreadyAdded',
+  });
 
   // ---- App update (GitHub releases) ----
   String get appUpdate => t('appUpdate');
@@ -405,10 +411,8 @@ class AppLocalizations {
   String get updateRateLimited => t('updateRateLimited');
   String get updateNoApk => t('updateNoApk');
 
-  String updateAvailableMessage(String latest, String current) => tp(
-    'updateAvailableMessage',
-    {'v': latest, 'current': current},
-  );
+  String updateAvailableMessage(String latest, String current) =>
+      tp('updateAvailableMessage', {'v': latest, 'current': current});
   String downloadingPercent(int n) => tp('downloadingPercent', {'n': '$n'});
 
   // ---- Vehicle detail (extra) ----
@@ -686,6 +690,12 @@ const Map<String, Map<String, String>> _strings = {
     'coordinates': 'Coordinates',
     'todaysTrip': "Today's trip",
     'todaysRoute': "Today's route",
+    'tripReport': 'Trip report',
+    'loadTripReport': "Load today's trip report",
+    'tripsLabel': 'Trips',
+    'idleTime': 'Idle',
+    'stoppedTime': 'Stopped',
+    'noTripReport': 'No trip report for today yet.',
     'history': 'History',
     'distance': 'Distance',
     'drivingTime': 'Driving',
@@ -765,6 +775,7 @@ const Map<String, Map<String, String>> _strings = {
     'authDefault': 'Signs in with its own credentials',
     'livePlusHistory': 'Live tracking + history',
     'liveOnly': 'Live tracking only (no history)',
+    'livePlusTripReport': 'Live tracking + trip report',
     'remoteBadge': 'Remote',
     'step2Subtitle': 'These stay only on this device, in secure storage.',
     'notVerifiedWarning': '{provider} is not verified yet — its endpoint paths are not confirmed. Test connection will explain what is missing.',
@@ -802,10 +813,8 @@ const Map<String, Map<String, String>> _strings = {
     'addModeLabel': 'How to add',
     'addModeSingle': 'Add one vehicle',
     'addModeImport': 'Import whole fleet',
-    'addModeHint':
-        'Add a single vehicle, or import every vehicle on this account at once.',
-    'importStep2Subtitle':
-        'Only the account secret is needed — the whole fleet will be listed for you to pick from.',
+    'addModeHint': 'Add a single vehicle, or import every vehicle on this account at once.',
+    'importStep2Subtitle': 'Only the account secret is needed — the whole fleet will be listed for you to pick from.',
     'importTestStepTitle': 'Pick vehicles to import',
     'importTestStepHint':
         'Test the connection, then choose which vehicles to add.',
@@ -822,14 +831,12 @@ const Map<String, Map<String, String>> _strings = {
     // App update (GitHub releases).
     'appUpdate': 'App update',
     'checkForUpdates': 'Check for updates',
-    'checkForUpdatesSubtitle':
-        'Check GitHub for a newer UniTrack release',
+    'checkForUpdatesSubtitle': 'Check GitHub for a newer UniTrack release',
     'checkNow': 'Check now',
     'checkingForUpdates': 'Checking for updates…',
     'upToDate': 'You are up to date',
     'updateAvailableTitle': 'Update available',
-    'updateAvailableMessage':
-        'UniTrack {v} is available — you have {current}.',
+    'updateAvailableMessage': 'UniTrack {v} is available — you have {current}.',
     'releaseNotes': "What's new",
     'viewRelease': 'View release on GitHub',
     'downloadAndInstall': 'Download & install',
@@ -842,13 +849,11 @@ const Map<String, Map<String, String>> _strings = {
     'updateDownloadFailed': 'Download failed',
     'updateInstallFailed': 'Installation failed',
     'updatePermissionTitle': 'Allow installing apps',
-    'updatePermissionMessage':
-        'To install the update, allow "Install unknown apps" for UniTrack in Settings → Apps → UniTrack.',
+    'updatePermissionMessage': 'To install the update, allow "Install unknown apps" for UniTrack in Settings → Apps → UniTrack.',
     'updateRateLimited':
         'GitHub is limiting update checks right now — try again later.',
     'updateNoApk': 'No APK found in the latest release.',
-    'noVehiclesToImport':
-        'No vehicles found on this account. Check the credentials and try again.',
+    'noVehiclesToImport': 'No vehicles found on this account. Check the credentials and try again.',
     'importTestFirstNote':
         'Test the connection first — Import unlocks after a successful test.',
     'backToFleet': 'Back to fleet',
@@ -897,8 +902,7 @@ const Map<String, Map<String, String>> _strings = {
     'playTrip': 'Play trip',
     'pauseTrip': 'Pause trip',
     'tripPlayback': 'Trip playback',
-    'tripPlaybackNotAvailable':
-        'Trip playback is not available for this provider — it does not share trip history.',
+    'tripPlaybackNotAvailable': 'Trip playback is not available for this provider — it does not share trip history.',
     'playbackPoint': 'Point {index} of {total}',
     'settingsSubtitle': 'Material You theme, polling intervals & providers',
     'themeAppliesNote': 'Applies immediately, in both light and dark mode.',
@@ -918,14 +922,11 @@ const Map<String, Map<String, String>> _strings = {
     'mapSettings': 'Map',
     'googleMapsApiKey': 'Google Maps API key',
     'googleMapsApiKeyHint': 'Paste your Google Maps API key',
-    'googleMapsApiKeyHelp':
-        'With a key, the Map tab shows Google Maps; without one it stays on OpenStreetMap. The key needs “Maps SDK for Android” (and iOS) enabled in Google Cloud Console, with billing enabled. Restrict the key in Google Cloud Console to this app (Android app restriction: package name com.nuvish.unitrack + SHA-1) so nobody else can use it. If Google Maps shows an error, switch back to OpenStreetMap from the Map tab.',
+    'googleMapsApiKeyHelp': 'With a key, the Map tab shows Google Maps; without one it stays on OpenStreetMap. The key needs “Maps SDK for Android” (and iOS) enabled in Google Cloud Console, with billing enabled. Restrict the key in Google Cloud Console to this app (Android app restriction: package name com.nuvish.unitrack + SHA-1) so nobody else can use it. If Google Maps shows an error, switch back to OpenStreetMap from the Map tab.',
     'googleMapsKeySaved': 'Google Maps key saved.',
     'googleMapsKeyRemoved': 'Google Maps key removed.',
-    'googleMapsKeyApplyFailed':
-        'Could not apply that key — check it and try again. The map stays on OpenStreetMap.',
-    'googleMapsRestartNote':
-        'Restart the app for the new key to take effect.',
+    'googleMapsKeyApplyFailed': 'Could not apply that key — check it and try again. The map stays on OpenStreetMap.',
+    'googleMapsRestartNote': 'Restart the app for the new key to take effect.',
     'saveKey': 'Save key',
     'clearKey': 'Clear key',
     'couldNotReadBackup': 'Could not read this backup file.',
@@ -1082,6 +1083,12 @@ const Map<String, Map<String, String>> _strings = {
     'coordinates': 'കോർഡിനേറ്റുകൾ',
     'todaysTrip': 'ഇന്നത്തെ യാത്ര',
     'todaysRoute': 'ഇന്നത്തെ റൂട്ട്',
+    'tripReport': 'യാത്രാ റിപ്പോർട്ട്',
+    'loadTripReport': 'ഇന്നത്തെ യാത്രാ റിപ്പോർട്ട് ലോഡ് ചെയ്യുക',
+    'tripsLabel': 'യാത്രകൾ',
+    'idleTime': 'ഐഡിൽ',
+    'stoppedTime': 'നിർത്തിയത്',
+    'noTripReport': 'ഇന്നത്തെ യാത്രാ റിപ്പോർട്ട് ഇതുവരെ ഇല്ല.',
     'history': 'ചരിത്രം',
     'distance': 'ദൂരം',
     'drivingTime': 'ഡ്രൈവിങ്',
@@ -1164,6 +1171,7 @@ const Map<String, Map<String, String>> _strings = {
     'authDefault': 'സ്വന്തം ക്രെഡൻഷ്യലുകൾ ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുന്നു',
     'livePlusHistory': 'ലൈവ് ട്രാക്കിങ് + ചരിത്രം',
     'liveOnly': 'ലൈവ് ട്രാക്കിങ് മാത്രം (ചരിത്രമില്ല)',
+    'livePlusTripReport': 'ലൈവ് ട്രാക്കിങ് + യാത്രാ റിപ്പോർട്ട്',
     'remoteBadge': 'റിമോട്ട്',
     'step2Subtitle':
         'ഇവ ഈ ഉപകരണത്തിൽ മാത്രമേ, സുരക്ഷിത സംഭരണത്തിൽ, സൂക്ഷിക്കൂ.',
@@ -1203,15 +1211,12 @@ const Map<String, Map<String, String>> _strings = {
     'addModeLabel': 'എങ്ങനെ ചേർക്കണം',
     'addModeSingle': 'ഒരു വാഹനം ചേർക്കുക',
     'addModeImport': 'മുഴുവൻ ഫ്ലീറ്റും ഇംപോർട്ട് ചെയ്യുക',
-    'addModeHint':
-        'ഒരു വാഹനം ചേർക്കുക, അല്ലെങ്കിൽ ഈ അക്കൗണ്ടിലെ എല്ലാ വാഹനങ്ങളും ഒരുമിച്ച് ഇംപോർട്ട് ചെയ്യുക.',
-    'importStep2Subtitle':
-        'അക്കൗണ്ട് സീക്രട്ട് മാത്രം മതി — മുഴുവൻ ഫ്ലീറ്റും തിരഞ്ഞെടുക്കാൻ ലിസ്റ്റ് ചെയ്യും.',
+    'addModeHint': 'ഒരു വാഹനം ചേർക്കുക, അല്ലെങ്കിൽ ഈ അക്കൗണ്ടിലെ എല്ലാ വാഹനങ്ങളും ഒരുമിച്ച് ഇംപോർട്ട് ചെയ്യുക.',
+    'importStep2Subtitle': 'അക്കൗണ്ട് സീക്രട്ട് മാത്രം മതി — മുഴുവൻ ഫ്ലീറ്റും തിരഞ്ഞെടുക്കാൻ ലിസ്റ്റ് ചെയ്യും.',
     'importTestStepTitle': 'ഇംപോർട്ട് ചെയ്യാൻ വാഹനങ്ങൾ തിരഞ്ഞെടുക്കുക',
     'importTestStepHint':
         'കണക്ഷൻ പരിശോധിച്ച ശേഷം ഏതൊക്കെ വാഹനങ്ങൾ ചേർക്കണമെന്ന് തിരഞ്ഞെടുക്കുക.',
-    'importSelectHint':
-        'ഇംപോർട്ട് ചെയ്യാൻ വാഹനങ്ങൾ തിരഞ്ഞെടുക്കുക — സ്ഥിരമായി എല്ലാം തിരഞ്ഞെടുത്തിരിക്കും.',
+    'importSelectHint': 'ഇംപോർട്ട് ചെയ്യാൻ വാഹനങ്ങൾ തിരഞ്ഞെടുക്കുക — സ്ഥിരമായി എല്ലാം തിരഞ്ഞെടുത്തിരിക്കും.',
     'alreadyAdded': 'ഇതിനകം ചേർത്തിട്ടുണ്ട്',
     'selectAll': 'എല്ലാം തിരഞ്ഞെടുക്കുക',
     'selectNone': 'ഒന്നുമില്ല',
@@ -1244,15 +1249,11 @@ const Map<String, Map<String, String>> _strings = {
     'updateDownloadFailed': 'ഡൗൺലോഡ് പരാജയപ്പെട്ടു',
     'updateInstallFailed': 'ഇൻസ്റ്റാളേഷൻ പരാജയപ്പെട്ടു',
     'updatePermissionTitle': 'ആപ്പ് ഇൻസ്റ്റാൾ അനുവദിക്കുക',
-    'updatePermissionMessage':
-        'അപ്ഡേറ്റ് ഇൻസ്റ്റാൾ ചെയ്യാൻ Settings → Apps → UniTrack-ൽ "Install unknown apps" അനുവദിക്കുക.',
-    'updateRateLimited':
-        'GitHub അപ്ഡേറ്റ് പരിശോധന ഇപ്പോൾ പരിമിതപ്പെടുത്തിയിരിക്കുന്നു — പിന്നീട് ശ്രമിക്കുക.',
+    'updatePermissionMessage': 'അപ്ഡേറ്റ് ഇൻസ്റ്റാൾ ചെയ്യാൻ Settings → Apps → UniTrack-ൽ "Install unknown apps" അനുവദിക്കുക.',
+    'updateRateLimited': 'GitHub അപ്ഡേറ്റ് പരിശോധന ഇപ്പോൾ പരിമിതപ്പെടുത്തിയിരിക്കുന്നു — പിന്നീട് ശ്രമിക്കുക.',
     'updateNoApk': 'ഏറ്റവും പുതിയ റിലീസിൽ APK കണ്ടെത്താനായില്ല.',
-    'noVehiclesToImport':
-        'ഈ അക്കൗണ്ടിൽ വാഹനങ്ങളൊന്നും കണ്ടെത്തിയില്ല. ക്രെഡൻഷ്യലുകൾ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.',
-    'importTestFirstNote':
-        'ആദ്യം കണക്ഷൻ പരിശോധിക്കുക — വിജയകരമായ പരിശോധനയ്ക്ക് ശേഷം ഇംപോർട്ട് ചെയ്യാം.',
+    'noVehiclesToImport': 'ഈ അക്കൗണ്ടിൽ വാഹനങ്ങളൊന്നും കണ്ടെത്തിയില്ല. ക്രെഡൻഷ്യലുകൾ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.',
+    'importTestFirstNote': 'ആദ്യം കണക്ഷൻ പരിശോധിക്കുക — വിജയകരമായ പരിശോധനയ്ക്ക് ശേഷം ഇംപോർട്ട് ചെയ്യാം.',
     'backToFleet': 'ഫ്ലീറ്റിലേക്ക് തിരികെ',
     'liveLocationHint': 'ലൈവ് ലൊക്കേഷൻ — മുഴുവൻ മാപ്പിനായി ടാപ്പ് ചെയ്യുക',
     'coordinatesCopied': 'കോർഡിനേറ്റുകൾ പകർത്തി.',
@@ -1300,8 +1301,7 @@ const Map<String, Map<String, String>> _strings = {
     'playTrip': 'യാത്ര പ്ലേ ചെയ്യുക',
     'pauseTrip': 'യാത്ര താൽക്കാലികമായി നിർത്തുക',
     'tripPlayback': 'യാത്ര പ്ലേബാക്ക്',
-    'tripPlaybackNotAvailable':
-        'ഈ പ്രൊവൈഡറിന് യാത്ര പ്ലേബാക്ക് ലഭ്യമല്ല — ഇത് യാത്രാ ചരിത്രം പങ്കിടുന്നില്ല.',
+    'tripPlaybackNotAvailable': 'ഈ പ്രൊവൈഡറിന് യാത്ര പ്ലേബാക്ക് ലഭ്യമല്ല — ഇത് യാത്രാ ചരിത്രം പങ്കിടുന്നില്ല.',
     'playbackPoint': '{total} ൽ {index}-ആം പോയിന്റ്',
     'settingsSubtitle': 'മെറ്റീരിയൽ യൂ തീം, പോളിങ് ഇടവേളകൾ & പ്രൊവൈഡറുകൾ',
     'themeAppliesNote': 'ലൈറ്റ്, ഡാർക്ക് മോഡുകളിൽ ഉടൻ പ്രാബല്യത്തിൽ വരും.',
@@ -1322,12 +1322,10 @@ const Map<String, Map<String, String>> _strings = {
     'mapSettings': 'മാപ്പ്',
     'googleMapsApiKey': 'Google Maps API കീ',
     'googleMapsApiKeyHint': 'നിങ്ങളുടെ Google Maps API കീ ഒട്ടിക്കുക',
-    'googleMapsApiKeyHelp':
-        'കീ ഉണ്ടെങ്കിൽ മാപ്പ് ടാബിൽ Google Maps കാണിക്കും; ഇല്ലെങ്കിൽ OpenStreetMap തന്നെ തുടരും. കീക്ക് Google Cloud Console-ൽ “Maps SDK for Android” (ഒപ്പം iOS) പ്രവർത്തനക്ഷമമാക്കുകയും ബില്ലിങ് ഓണാക്കുകയും വേണം. മറ്റാർക്കും ഉപയോഗിക്കാനാകാത്ത വിധം കീ Google Cloud Console-ൽ ഈ ആപ്പിലേക്ക് മാത്രമായി പരിമിതപ്പെടുത്തുക (Android ആപ്പ് നിയന്ത്രണം: package name com.nuvish.unitrack + SHA-1). Google Maps പിശക് കാണിച്ചാൽ മാപ്പ് ടാബിൽ നിന്ന് OpenStreetMap-ലേക്ക് മടങ്ങുക.',
+    'googleMapsApiKeyHelp': 'കീ ഉണ്ടെങ്കിൽ മാപ്പ് ടാബിൽ Google Maps കാണിക്കും; ഇല്ലെങ്കിൽ OpenStreetMap തന്നെ തുടരും. കീക്ക് Google Cloud Console-ൽ “Maps SDK for Android” (ഒപ്പം iOS) പ്രവർത്തനക്ഷമമാക്കുകയും ബില്ലിങ് ഓണാക്കുകയും വേണം. മറ്റാർക്കും ഉപയോഗിക്കാനാകാത്ത വിധം കീ Google Cloud Console-ൽ ഈ ആപ്പിലേക്ക് മാത്രമായി പരിമിതപ്പെടുത്തുക (Android ആപ്പ് നിയന്ത്രണം: package name com.nuvish.unitrack + SHA-1). Google Maps പിശക് കാണിച്ചാൽ മാപ്പ് ടാബിൽ നിന്ന് OpenStreetMap-ലേക്ക് മടങ്ങുക.',
     'googleMapsKeySaved': 'Google Maps കീ സംരക്ഷിച്ചു.',
     'googleMapsKeyRemoved': 'Google Maps കീ നീക്കം ചെയ്തു.',
-    'googleMapsKeyApplyFailed':
-        'ആ കീ പ്രയോഗിക്കാനായില്ല — പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക. മാപ്പ് OpenStreetMap-ൽ തന്നെ തുടരും.',
+    'googleMapsKeyApplyFailed': 'ആ കീ പ്രയോഗിക്കാനായില്ല — പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക. മാപ്പ് OpenStreetMap-ൽ തന്നെ തുടരും.',
     'googleMapsRestartNote':
         'പുതിയ കീ പ്രാബല്യത്തിൽ വരാൻ ആപ്പ് വീണ്ടും തുറക്കുക.',
     'saveKey': 'കീ സംരക്ഷിക്കുക',

@@ -10,22 +10,19 @@ void main() {
       final file = File('providers/registry.json');
       expect(file.existsSync(), isTrue, reason: 'run from the repo root');
       final registry = parseProviderRegistry(file.readAsStringSync());
-      expect(registry.version, 3);
+      expect(registry.version, 4);
       expect(registry.entries, hasLength(9));
-      expect(
-        registry.entries.map((e) => e.key).toSet(),
-        {
-          'transight',
-          'aargee',
-          'radiant',
-          'mercydatrack',
-          'mercydatrack4g',
-          'pauldeatrack',
-          'voltysoft',
-          'hashtrace',
-          'apmkingstrack',
-        },
-      );
+      expect(registry.entries.map((e) => e.key).toSet(), {
+        'transight',
+        'aargee',
+        'radiant',
+        'mercydatrack',
+        'mercydatrack4g',
+        'pauldeatrack',
+        'voltysoft',
+        'hashtrace',
+        'apmkingstrack',
+      });
       // No real credential values anywhere — secrets appear only as
       // placeholders ({secret}, {userId}, ...).
       final raw = file.readAsStringSync();
@@ -59,13 +56,16 @@ void main() {
       expect(liveTrace.isHttps, isFalse);
       expect(liveTrace.listPath, 'response.LiveData');
       // APM KingsTrack: one secret fills both company_id and user_id,
-      // bare JSON array (no listPath), live only.
+      // bare JSON array (no listPath), trip report (no route history).
       final apm = registry.entryFor('apmkingstrack')!;
       expect(apm.auth.style, 'query');
       expect(apm.auth.param, 'company_id');
       expect(apm.isHttps, isTrue);
       expect(apm.listPath, isNull);
       expect(apm.supportsHistory, isFalse);
+      expect(apm.supportsTripReport, isTrue);
+      expect(apm.historyKind, 'apmTripReport');
+      expect(apm.baseUrl, 'https://dealer.apmkingstrack.com/dealer/api');
       expect(apm.fields.displayName, 'plate_no');
     });
 

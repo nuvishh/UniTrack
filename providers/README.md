@@ -54,7 +54,8 @@ never breaks when offline.
 | `auth.secretFormat` | `key` (the whole secret), `userId:key` (split on the first `:`), or `username:password` (split on the first `:`). |
 | `deviceIdLabel` / `deviceIdHint`, `secretLabel` / `secretHint` | Labels shown in the add-vehicle wizard. |
 | `authKind` | `apiKey`, `userIdAndKey`, or `usernamePassword` (drives the wizard copy). |
-| `supportsHistory` | Whether the `history` endpoint exists. |
+| `supportsHistory` | Whether the `history` endpoint returns route points. |
+| `historyKind` | `apmTripReport` when `history` returns a trip summary + timeline with no coordinates (APM KingsTrack); `supportsHistory` then stays false. Placeholders `{plateNo}`, `{fromDate}`, `{toDate}` (yyyy-MM-dd) are available in history queries. |
 | `verified` | Whether the endpoint contract was verified live. |
 | `genericCompatible` | The generic client can fully serve this entry (rule 1). |
 | `overrideBuiltin` | This entry may replace the built-in client (rule 1). |

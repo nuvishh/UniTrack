@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/vehicle.dart';
+import '../models/trip_report.dart';
 import '../services/alert_rules.dart';
 import '../services/tracker_service.dart';
 import 'locale_provider.dart';
@@ -154,6 +155,12 @@ class TrackerNotifier extends Notifier<TrackerState> {
     required DateTime from,
     required DateTime to,
   }) => _service.fetchHistoryFor(vehicle, from: from, to: to);
+
+  Future<ProviderTripReport> fetchTripReportFor(
+    Vehicle vehicle, {
+    required DateTime from,
+    required DateTime to,
+  }) => _service.fetchTripReportFor(vehicle, from: from, to: to);
 }
 
 /// The fleet's live state for the whole app.

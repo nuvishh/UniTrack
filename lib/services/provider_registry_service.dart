@@ -78,9 +78,7 @@ class ProviderRegistryService {
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final cached = _readCache(prefs);
-    if (!forceRefresh &&
-        cached != null &&
-        !_isStale(cached.fetchedAt)) {
+    if (!forceRefresh && cached != null && !_isStale(cached.fetchedAt)) {
       return RegistryLoadResult(
         registry: cached.registry,
         source: RegistrySource.cached,
@@ -143,10 +141,7 @@ class ProviderRegistryService {
       'providers': fetched.registry.entries.map(_entryToJson).toList(),
     });
     await prefs.setString(_cacheKey, encoded);
-    await prefs.setInt(
-      _fetchedAtKey,
-      fetched.fetchedAt.millisecondsSinceEpoch,
-    );
+    await prefs.setInt(_fetchedAtKey, fetched.fetchedAt.millisecondsSinceEpoch);
   }
 
   Map<String, dynamic> _entryToJson(RegistryEntry entry) {
@@ -178,6 +173,7 @@ class ProviderRegistryService {
         'vehicle': _endpointToJson(entry.vehicleEndpoint!),
       if (entry.historyEndpoint != null)
         'history': _endpointToJson(entry.historyEndpoint!),
+      if (entry.historyKind != null) 'historyKind': entry.historyKind,
       if (entry.historyDeviceParam != null)
         'historyDeviceParam': {
           'vehicleIdParam': entry.historyDeviceParam!.vehicleIdParam,
@@ -187,21 +183,17 @@ class ProviderRegistryService {
         'id': entry.fields.id,
         'displayName': entry.fields.displayName,
         if (entry.fields.imei != null) 'imei': entry.fields.imei,
-        if (entry.fields.latitude != null)
-          'latitude': entry.fields.latitude,
-        if (entry.fields.longitude != null)
-          'longitude': entry.fields.longitude,
+        if (entry.fields.latitude != null) 'latitude': entry.fields.latitude,
+        if (entry.fields.longitude != null) 'longitude': entry.fields.longitude,
         if (entry.fields.speed != null) 'speed': entry.fields.speed,
-        if (entry.fields.ignition != null)
-          'ignition': entry.fields.ignition,
+        if (entry.fields.ignition != null) 'ignition': entry.fields.ignition,
         if (entry.fields.lastUpdated != null)
           'lastUpdated': entry.fields.lastUpdated,
         'trueValues': entry.fields.trueValues,
         'falseValues': entry.fields.falseValues,
       },
       if (entry.listPath != null) 'listPath': entry.listPath,
-      if (entry.locationField != null)
-        'locationField': entry.locationField,
+      if (entry.locationField != null) 'locationField': entry.locationField,
       if (entry.successCheck != null)
         'successCheck': {
           'field': entry.successCheck!.field,

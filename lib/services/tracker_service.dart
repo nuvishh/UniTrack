@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../models/provider_credentials.dart';
 import '../models/provider_registry.dart';
 import '../models/saved_vehicle.dart';
+import '../models/trip_report.dart';
 import '../models/vehicle.dart';
 import '../utils/parsing.dart';
 import 'providers/gps_provider_client.dart';
@@ -101,8 +102,7 @@ class TrackerService {
       if (account.providerKey != vehicle.providerKey) continue;
       if (account.deviceId == vehicle.id ||
           (vehicle.imei != null && account.deviceId == vehicle.imei) ||
-          (account.regNo != null &&
-              normalizeRegNo(account.regNo!) == reg)) {
+          (account.regNo != null && normalizeRegNo(account.regNo!) == reg)) {
         return account;
       }
     }
@@ -136,10 +136,7 @@ class TrackerService {
     Map<String, Vehicle> merged,
     List<String> errors,
   ) async {
-    final displayName = providerDisplayNameFor(
-      account.providerKey,
-      registry,
-    );
+    final displayName = providerDisplayNameFor(account.providerKey, registry);
     final minInterval = minPollIntervalFor(account.providerKey, registry);
     final accountKey = '${account.providerKey}:${account.deviceId}';
     final lastFetch = _lastFetchByAccount[accountKey];
@@ -170,8 +167,9 @@ class TrackerService {
       for (final vehicle in fetched) {
         // Stamp the saved vehicle's category on the live snapshot —
         // provider clients never know the vehicle type.
-        merged['${vehicle.providerKey}:${vehicle.id}'] =
-            vehicle.copyWith(category: account.category);
+        merged['${vehicle.providerKey}:${vehicle.id}'] = vehicle.copyWith(
+          category: account.category,
+        );
       }
     } on ProviderException catch (e) {
       errors.add('$displayName: ${e.message}');
@@ -196,6 +194,33 @@ class TrackerService {
     required DateTime from,
     required DateTime to,
   }) async {
+    final resolved = await _resolveAccount(vehicle);
+    return resolved.client.fetchHistory(
+      resolved.credentials,
+      from: from,
+      to: to,
+      httpClient: httpClient,
+    );
+  }
+
+  /// Fetches a trip report (summary + timeline, no route) for
+  /// [vehicle] — APM KingsTrack-style providers.
+  Future<ProviderTripReport> fetchTripReportFor(
+    Vehicle vehicle, {
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final resolved = await _resolveAccount(vehicle);
+    return resolved.client.fetchTripReport(
+      resolved.credentials,
+      from: from,
+      to: to,
+      httpClient: httpClient,
+    );
+  }
+
+  Future<({GpsProviderClient client, ProviderCredentials credentials})>
+  _resolveAccount(Vehicle vehicle) async {
     final saved = await storage.loadVehicles();
     final sameProvider = saved
         .where((s) => s.providerKey == vehicle.providerKey)
@@ -224,17 +249,14 @@ class TrackerService {
     if (secret == null || secret.isEmpty) {
       throw ProviderException('No credentials saved for this account.');
     }
-    final client = clientForSavedVehicle(account.providerKey, registry);
-    return client.fetchHistory(
-      ProviderCredentials(
+    return (
+      client: clientForSavedVehicle(account.providerKey, registry),
+      credentials: ProviderCredentials(
         deviceId: account.deviceId,
         secret: secret,
         regNo: account.regNo,
         displayName: account.displayName,
       ),
-      from: from,
-      to: to,
-      httpClient: httpClient,
     );
   }
 

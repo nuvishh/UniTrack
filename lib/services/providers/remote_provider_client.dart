@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../../models/gps_provider.dart';
 import '../../models/provider_credentials.dart';
 import '../../models/provider_registry.dart';
+import '../../models/trip_report.dart';
 import '../../models/vehicle.dart';
 import '../../utils/parsing.dart';
 import 'gps_provider_client.dart';
@@ -41,6 +42,9 @@ class RemoteProviderClient extends GpsProviderClient {
   @override
   bool get supportsHistory =>
       entry.supportsHistory && entry.historyEndpoint != null;
+
+  @override
+  bool get supportsTripReport => entry.supportsTripReport;
 
   @override
   Duration get minimumPollInterval =>
@@ -105,10 +109,7 @@ class RemoteProviderClient extends GpsProviderClient {
   }
 
   /// Deep-substitutes placeholders in a JSON body template.
-  static dynamic substituteDeep(
-    dynamic template,
-    Map<String, String> parts,
-  ) {
+  static dynamic substituteDeep(dynamic template, Map<String, String> parts) {
     if (template is String) return substitute(template, parts);
     if (template is Map<String, dynamic>) {
       return template.map(
@@ -181,8 +182,7 @@ class RemoteProviderClient extends GpsProviderClient {
     final ignition = _parseIgnitionValue(readPath(json, fields.ignition));
     final timeRaw = readPath(json, fields.lastUpdated)?.toString() ?? '';
     final id = readPath(json, fields.id)?.toString() ?? 'unknown';
-    final name =
-        readPath(json, fields.displayName)?.toString() ?? id;
+    final name = readPath(json, fields.displayName)?.toString() ?? id;
     return Vehicle(
       id: id,
       displayName: name,
@@ -193,8 +193,7 @@ class RemoteProviderClient extends GpsProviderClient {
       speedKmph: parseSpeed(readPath(json, fields.speed)),
       ignition: ignition,
       lastUpdatedRaw: timeRaw,
-      lastUpdated:
-          parseDateTime(timeRaw) ?? parseDayMonthYearTime(timeRaw),
+      lastUpdated: parseDateTime(timeRaw) ?? parseDayMonthYearTime(timeRaw),
       status: ignition == true
           ? VehicleStatus.live
           : ignition == false
@@ -223,10 +222,22 @@ class RemoteProviderClient extends GpsProviderClient {
     required Map<String, String> extraParts,
     http.Client? httpClient,
   }) async {
-    final parts = {
-      ...resolveAuthParts(entry, credentials),
-      ...extraParts,
-    };
+    final decoded = await _callRaw(
+      endpoint,
+      credentials,
+      extraParts: extraParts,
+      httpClient: httpClient,
+    );
+    return _parseList(decoded);
+  }
+
+  Future<dynamic> _callRaw(
+    RegistryEndpoint endpoint,
+    ProviderCredentials credentials, {
+    required Map<String, String> extraParts,
+    http.Client? httpClient,
+  }) async {
+    final parts = {...resolveAuthParts(entry, credentials), ...extraParts};
     final client = httpClient ?? this.httpClient ?? http.Client();
     try {
       final base = entry.baseUrl.endsWith('/')
@@ -242,10 +253,7 @@ class RemoteProviderClient extends GpsProviderClient {
       );
       final headers = <String, String>{};
       if (entry.auth.style == 'header' && entry.auth.headerName != null) {
-        headers[entry.auth.headerName!] = substitute(
-          '{secret}',
-          parts,
-        );
+        headers[entry.auth.headerName!] = substitute('{secret}', parts);
       }
       http.Response response;
       final timeout = Duration(seconds: entry.timeoutSeconds);
@@ -276,7 +284,7 @@ class RemoteProviderClient extends GpsProviderClient {
           );
         }
       }
-      return _parseList(decoded);
+      return decoded;
     } finally {
       if (httpClient == null && this.httpClient == null) client.close();
     }
@@ -290,8 +298,8 @@ class RemoteProviderClient extends GpsProviderClient {
     final client = httpClient ?? this.httpClient;
     // Prefer the single-vehicle endpoint when the entry has one and
     // the device id is given — it proves THAT vehicle exists.
-    final endpoint = entry.vehicleEndpoint != null &&
-            credentials.deviceId.trim().isNotEmpty
+    final endpoint =
+        entry.vehicleEndpoint != null && credentials.deviceId.trim().isNotEmpty
         ? entry.vehicleEndpoint!
         : entry.fleetEndpoint;
     final vehicles = await _call(
@@ -339,12 +347,13 @@ class RemoteProviderClient extends GpsProviderClient {
       'toEpoch': '${to.millisecondsSinceEpoch ~/ 1000}',
       'from': _formatDateTime(from),
       'to': _formatDateTime(to),
+      'fromDate': _formatDate(from),
+      'toDate': _formatDate(to),
     };
     final deviceParam = entry.historyDeviceParam;
     if (deviceParam != null) {
       final deviceId = credentials.deviceId.trim();
-      final numeric =
-          deviceId.length < 10 && int.tryParse(deviceId) != null;
+      final numeric = deviceId.length < 10 && int.tryParse(deviceId) != null;
       extra[deviceParam.vehicleIdParam] = numeric ? deviceId : '';
       extra[deviceParam.imeiParam] = numeric ? '' : deviceId;
     }
@@ -354,6 +363,57 @@ class RemoteProviderClient extends GpsProviderClient {
       extraParts: extra,
       httpClient: httpClient ?? this.httpClient,
     );
+  }
+
+  @override
+  Future<ProviderTripReport> fetchTripReport(
+    ProviderCredentials credentials, {
+    required DateTime from,
+    required DateTime to,
+    http.Client? httpClient,
+  }) async {
+    final endpoint = entry.historyEndpoint;
+    if (!supportsTripReport || endpoint == null) {
+      throw UnsupportedError(
+        '${entry.displayName} does not support trip reports.',
+      );
+    }
+    // APM KingsTrack wants the plate number in its exact registered
+    // format; the saved device id is that registration number.
+    final plate = credentials.deviceId.trim().isNotEmpty
+        ? credentials.deviceId.trim()
+        : (credentials.regNo ?? '').trim();
+    if (plate.isEmpty) {
+      throw ProviderException(
+        '${entry.displayName} trip report needs the vehicle '
+        'registration number.',
+      );
+    }
+    final decoded = await _callRaw(
+      endpoint,
+      credentials,
+      extraParts: {
+        'deviceId': plate,
+        'plateNo': plate,
+        'fromDate': _formatDate(from),
+        'toDate': _formatDate(to),
+        'from': _formatDateTime(from),
+        'to': _formatDateTime(to),
+      },
+      httpClient: httpClient ?? this.httpClient,
+    );
+    if (decoded is Map<String, dynamic> && decoded['error'] != null) {
+      throw ProviderException('${entry.displayName}: ${decoded['error']}');
+    }
+    if (decoded is String && decoded.trim().isNotEmpty) {
+      throw ProviderException('${entry.displayName}: ${decoded.trim()}');
+    }
+    return ProviderTripReport.fromApmJson(decoded);
+  }
+
+  static String _formatDate(DateTime value) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${value.year}-${two(value.month)}-${two(value.day)}';
   }
 
   static String _formatDateTime(DateTime value) {

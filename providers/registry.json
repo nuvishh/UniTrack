@@ -493,7 +493,7 @@
         "style": "query"
       },
       "authKind": "apiKey",
-      "baseUrl": "https://mvt.apmkingstrack.com",
+      "baseUrl": "https://dealer.apmkingstrack.com/dealer/api",
       "deviceIdHint": "Registration number, e.g. KL-67-3512",
       "deviceIdLabel": "Vehicle Registration",
       "deviceMatching": "strict",
@@ -520,17 +520,28 @@
       },
       "fleet": {
         "method": "GET",
-        "path": "/fleettracking/api/live/json",
+        "path": "/live/json",
         "query": {
           "company_id": "{secret}",
           "user_id": "{secret}"
         }
       },
       "genericCompatible": true,
+      "history": {
+        "method": "GET",
+        "path": "/trip/report",
+        "query": {
+          "fromDate": "{fromDate}",
+          "plate_no": "{plateNo}",
+          "toDate": "{toDate}",
+          "user_id": "{secret}"
+        }
+      },
+      "historyKind": "apmTripReport",
       "key": "apmkingstrack",
       "minPollIntervalSeconds": 60,
       "overrideBuiltin": false,
-      "rateLimitNote": "Live snapshots only — no history endpoint known.",
+      "rateLimitNote": "Trip report (summary + timeline) available; no route coordinates.",
       "secretHint": "Your company/user ID from APM KingsTrack (used for both company_id and user_id)",
       "secretLabel": "Company / User ID",
       "supportsHistory": false,
@@ -538,5 +549,5 @@
       "verified": true
     }
   ],
-  "version": 3
+  "version": 4
 }

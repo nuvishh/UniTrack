@@ -18,6 +18,7 @@ class ProviderDescriptor {
     required this.secretHint,
     required this.authKind,
     required this.supportsHistory,
+    this.supportsTripReport = false,
     required this.isRemote,
     required this.verified,
     required this.rateLimitNote,
@@ -37,6 +38,9 @@ class ProviderDescriptor {
   final String authKind;
 
   final bool supportsHistory;
+
+  /// Trip summary + timeline history (no route), e.g. APM KingsTrack.
+  final bool supportsTripReport;
 
   /// True when this provider came from the downloaded registry.
   final bool isRemote;
@@ -72,6 +76,7 @@ class ProviderDescriptor {
       secretHint: entry.secretHint,
       authKind: entry.authKind,
       supportsHistory: entry.supportsHistory,
+      supportsTripReport: entry.supportsTripReport,
       isRemote: true,
       verified: entry.verified,
       rateLimitNote: entry.rateLimitNote,

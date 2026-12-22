@@ -690,6 +690,11 @@ class _AddVehicleScreenState extends ConsumerState<AddVehicleScreen> {
                                 l10n.livePlusHistory,
                                 style: theme.textTheme.bodySmall,
                               )
+                            else if (descriptor.supportsTripReport)
+                              Text(
+                                l10n.livePlusTripReport,
+                                style: theme.textTheme.bodySmall,
+                              )
                             else
                               Text(
                                 l10n.liveOnly,

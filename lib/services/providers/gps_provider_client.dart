@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 
 import '../../models/gps_provider.dart';
 import '../../models/provider_credentials.dart';
+import '../../models/trip_report.dart';
 import '../../models/vehicle.dart';
 
 /// Error thrown when a provider request fails or the provider reports an
@@ -70,6 +71,23 @@ abstract class GpsProviderClient {
     throw UnsupportedError(
       '$providerDisplayName does not support history — '
       'it returns live snapshots only.',
+    );
+  }
+
+  /// True when this provider returns a trip summary + timeline
+  /// (no coordinates), e.g. APM KingsTrack.
+  bool get supportsTripReport => false;
+
+  /// Fetches a trip report for one vehicle between [from] and [to].
+  /// Throws [UnsupportedError] unless [supportsTripReport].
+  Future<ProviderTripReport> fetchTripReport(
+    ProviderCredentials credentials, {
+    required DateTime from,
+    required DateTime to,
+    http.Client? httpClient,
+  }) {
+    throw UnsupportedError(
+      '$providerDisplayName does not support trip reports.',
     );
   }
 

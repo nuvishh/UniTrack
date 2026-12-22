@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/trip_point.dart';
+import '../models/trip_report.dart';
 import '../models/vehicle.dart';
 import '../models/vehicle_category.dart';
 import '../providers/registry_provider.dart';
@@ -130,6 +131,12 @@ class _VehicleDetailScreenState extends ConsumerState<VehicleDetailScreen> {
   String? _historyError;
   bool _loadingHistory = false;
 
+  /// Trip report (summary + timeline) for providers like
+  /// APM KingsTrack that return no route coordinates.
+  ProviderTripReport? _tripReport;
+  String? _tripReportError;
+  bool _loadingTripReport = false;
+
   /// Trip playback (v1.5.0): replays the loaded history on the route
   /// map. The [TripPlayback] object holds the position and the math;
   /// this timer steps it.
@@ -207,9 +214,8 @@ class _VehicleDetailScreenState extends ConsumerState<VehicleDetailScreen> {
     final url = liveLocationUrl(vehicle.latitude!, vehicle.longitude!);
     await SharePlus.instance.share(
       ShareParams(
-        text: AppLocalizations.of(
-          context,
-        ).shareLiveLocationText(vehicle.displayName, url),
+        text: AppLocalizations.of(context)
+            .shareLiveLocationText(vehicle.displayName, url),
       ),
     );
   }
@@ -246,6 +252,37 @@ class _VehicleDetailScreenState extends ConsumerState<VehicleDetailScreen> {
     }
   }
 
+  Future<void> _loadTripReport() async {
+    setState(() {
+      _loadingTripReport = true;
+      _tripReportError = null;
+    });
+    try {
+      final now = DateTime.now();
+      final startOfDay = DateTime(now.year, now.month, now.day);
+      final report = await ref
+          .read(trackerProvider.notifier)
+          .fetchTripReportFor(widget.vehicle, from: startOfDay, to: now);
+      if (!mounted) return;
+      setState(() => _tripReport = report);
+    } on UnsupportedError catch (e) {
+      if (!mounted) return;
+      setState(() => _tripReportError = e.message);
+    } on ProviderException catch (e) {
+      if (!mounted) return;
+      setState(() => _tripReportError = e.message);
+    } catch (e) {
+      if (!mounted) return;
+      setState(
+        () =>
+            _tripReportError = AppLocalizations.of(context)
+                .historyLoadError('$e'),
+      );
+    } finally {
+      if (mounted) setState(() => _loadingTripReport = false);
+    }
+  }
+
   void _copyCoordinates() {
     final vehicle = widget.vehicle;
     if (!vehicle.hasFix) return;
@@ -271,9 +308,7 @@ class _VehicleDetailScreenState extends ConsumerState<VehicleDetailScreen> {
     if (!mounted) return;
     if (account == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).vehicleNotFound),
-        ),
+        SnackBar(content: Text(AppLocalizations.of(context).vehicleNotFound)),
       );
       return;
     }
@@ -345,6 +380,9 @@ class _VehicleDetailScreenState extends ConsumerState<VehicleDetailScreen> {
     final supportsHistory = descriptor.isEmpty
         ? false
         : descriptor.first.supportsHistory;
+    final supportsTripReport = descriptor.isEmpty
+        ? false
+        : descriptor.first.supportsTripReport;
     final history = _history;
     final historyPoints = history?.where((v) => v.hasFix).toList() ?? const [];
     return Scaffold(
@@ -576,7 +614,29 @@ class _VehicleDetailScreenState extends ConsumerState<VehicleDetailScreen> {
           SectionHeader(title: l10n.todaysTrip),
           _TodaysTripSection(vehicle: vehicle),
           const SizedBox(height: 20),
-          if (!supportsHistory)
+          if (supportsTripReport) ...[
+            SectionHeader(title: l10n.tripReport),
+            FilledButton.icon(
+              onPressed: _loadingTripReport ? null : _loadTripReport,
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: Text(
+                _loadingTripReport ? l10n.loading : l10n.loadTripReport,
+              ),
+            ),
+            if (_tripReportError != null) ...[
+              const SizedBox(height: 12),
+              ErrorStateCard(
+                message: _tripReportError!,
+                onRetry: _loadTripReport,
+              ),
+            ],
+            if (_tripReport != null) ...[
+              const SizedBox(height: 12),
+              _TripReportSection(report: _tripReport!),
+            ],
+            const SizedBox(height: 20),
+          ],
+          if (!supportsHistory && !supportsTripReport)
             Card(
               color: theme.colorScheme.tertiaryContainer,
               child: Padding(
@@ -635,10 +695,7 @@ class _VehicleDetailScreenState extends ConsumerState<VehicleDetailScreen> {
               ),
               if (historyPoints.length >= 2) ...[
                 const SizedBox(height: 8),
-                _TripPlaybackMap(
-                  points: historyPoints,
-                  playback: _playback,
-                ),
+                _TripPlaybackMap(points: historyPoints, playback: _playback),
                 const SizedBox(height: 12),
                 _TripPlaybackControls(
                   points: historyPoints,
@@ -676,6 +733,102 @@ class _VehicleDetailScreenState extends ConsumerState<VehicleDetailScreen> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Trip report summary + timeline (APM KingsTrack-style providers:
+/// trips and status changes, but no coordinates, so no route map).
+class _TripReportSection extends StatelessWidget {
+  const _TripReportSection({required this.report});
+
+  final ProviderTripReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final summary = report.summary;
+    if (report.isEmpty) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(l10n.noTripReport),
+        ),
+      );
+    }
+    String dur(Duration? d) => d == null ? '—' : formatDuration(d);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (summary != null)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    [
+                      if (summary.distanceKm != null)
+                        formatDistanceKm(summary.distanceKm!),
+                      if (summary.trips != null)
+                        '${summary.trips} ${l10n.tripsLabel.toLowerCase()}',
+                    ].join(' · '),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${l10n.drivingTime} ${dur(summary.running)} · '
+                    '${l10n.idleTime} ${dur(summary.idle)} · '
+                    '${l10n.stoppedTime} ${dur(summary.stopped)}',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  if (summary.beginLocation != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '${l10n.start}: ${summary.beginLocation}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                  if (summary.endLocation != null)
+                    Text(
+                      '${l10n.end}: ${summary.endLocation}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 8),
+        ...report.timeline.map((entry) {
+          final time = entry.time;
+          final timeText = time == null
+              ? '—'
+              : '${time.hour.toString().padLeft(2, '0')}:'
+                    '${time.minute.toString().padLeft(2, '0')}';
+          final title = [
+            if (entry.header != null) entry.header!,
+            entry.status,
+            if (entry.duration != null) formatDuration(entry.duration!),
+          ].join(' · ');
+          return Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              dense: true,
+              leading: Icon(
+                entry.status.toLowerCase() == 'running'
+                    ? Icons.directions_bus_outlined
+                    : entry.status.toLowerCase() == 'idle'
+                    ? Icons.hourglass_empty_outlined
+                    : Icons.stop_circle_outlined,
+              ),
+              title: Text('$timeText  $title'),
+              subtitle: entry.address == null ? null : Text(entry.address!),
+            ),
+          );
+        }),
+      ],
     );
   }
 }
@@ -829,9 +982,7 @@ class _TripPlaybackMap extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final current = playback?.current;
-    final travelled = playback == null
-        ? points
-        : playback!.travelled;
+    final travelled = playback == null ? points : playback!.travelled;
     final remaining = playback == null
         ? const <Vehicle>[]
         : playback!.remaining;
@@ -974,9 +1125,7 @@ class _TripPlaybackControls extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    current == null
-                        ? ''
-                        : l10n.lastUpdatedLabel(current),
+                    current == null ? '' : l10n.lastUpdatedLabel(current),
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
@@ -990,8 +1139,7 @@ class _TripPlaybackControls extends StatelessWidget {
                       )
                       .toList(),
                   selected: {speed},
-                  onSelectionChanged: (selected) =>
-                      onSpeed(selected.first),
+                  onSelectionChanged: (selected) => onSpeed(selected.first),
                   showSelectedIcon: false,
                   style: SegmentedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
